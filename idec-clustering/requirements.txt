@@ -1,0 +1,7 @@
+numpy
+scipy
+scikit-learn
+torch
+# Chỉ dùng cho notebook vẽ hình, không dùng trong thuật toán:
+matplotlib
+jupyter

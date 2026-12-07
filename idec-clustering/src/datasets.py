@@ -1,0 +1,106 @@
+"""Tải và chuẩn hóa dữ liệu: MNIST, USPS, REUTERS-10K (và digits để chạy thử).
+
+Chỉ dùng scikit-learn để tải dữ liệu (fetch_openml, fetch_rcv1), không cần torchvision.
+Lần đầu tải sẽ lâu; sau đó dữ liệu được lưu thành file .npz trong thư mục data/
+nên các lần sau đọc rất nhanh.
+
+Mỗi hàm trả về:
+    x: mảng numpy float32, kích thước (n_mẫu, n_đặc_trưng)
+    y: mảng numpy int, nhãn thật (chỉ dùng để ĐÁNH GIÁ, không dùng khi huấn luyện)
+"""
+import os
+
+import numpy as np
+from sklearn.datasets import fetch_openml, fetch_rcv1, load_digits
+
+
+def _to_int_labels(y):
+    """Đổi nhãn bất kỳ (chuỗi '1'..'10', ...) thành số nguyên 0..K-1."""
+    _, y_int = np.unique(np.asarray(y), return_inverse=True)
+    return y_int.astype(int)
+
+
+def _load_mnist(data_dir):
+    # 70000 ảnh chữ số viết tay 28x28 -> vector 784 chiều, chia 255 để về [0, 1]
+    x, y = fetch_openml("mnist_784", version=1, as_frame=False,
+                        parser="liac-arff", data_home=data_dir, return_X_y=True)
+    return x.astype(np.float32) / 255.0, _to_int_labels(y)
+
+
+def _load_usps(data_dir):
+    # 9298 ảnh chữ số 16x16 -> 256 chiều. Giá trị gốc trong [-1, 1],
+    # ta đưa về [0, 1] cho đồng nhất với MNIST.
+    x, y = fetch_openml("USPS", version=1, as_frame=False,
+                        parser="liac-arff", data_home=data_dir, return_X_y=True)
+    x = x.astype(np.float32)
+    x = (x - x.min()) / (x.max() - x.min())
+    return x, _to_int_labels(y)
+
+
+def _load_reuters10k(data_dir, seed=1234):
+    """Tạo REUTERS-10K từ bộ RCV1 theo cách làm của DEC/IDEC (có xấp xỉ).
+
+    Cách làm trong bài: giữ các bài báo chỉ thuộc đúng 1 trong 4 chủ đề gốc
+    (CCAT, GCAT, MCAT, ECAT), lấy 2000 từ phổ biến nhất, biểu diễn bằng tf-idf,
+    rồi lấy ngẫu nhiên 10000 bài.
+
+    Lưu ý: fetch_rcv1 trả về ma trận tf-idf đã tính sẵn (47236 từ), nên ở đây ta
+    chọn 2000 từ xuất hiện trong nhiều bài nhất. Kết quả gần giống chứ không
+    trùng khớp 100% với dữ liệu của tác giả. Nên ghi chú điều này trong báo cáo.
+    """
+    rcv1 = fetch_rcv1(data_home=data_dir)
+    topics = ["CCAT", "GCAT", "MCAT", "ECAT"]
+    cols = [list(rcv1.target_names).index(t) for t in topics]
+    labels = rcv1.target[:, cols].toarray()          # (n_bài, 4), 0/1
+
+    keep = labels.sum(axis=1) == 1                    # chỉ thuộc đúng 1 chủ đề
+    x = rcv1.data[keep]
+    y = labels[keep].argmax(axis=1)
+
+    rng = np.random.RandomState(seed)
+    idx = rng.permutation(x.shape[0])[:10000]
+    x, y = x[idx], y[idx]
+
+    doc_freq = np.asarray((x > 0).sum(axis=0)).ravel()
+    top_words = np.argsort(-doc_freq)[:2000]          # 2000 từ phổ biến nhất
+    x = x[:, top_words].toarray().astype(np.float32)
+
+    # Chuẩn hóa L2 từng dòng rồi nhân sqrt(2000) giống code gốc DEC
+    norms = np.linalg.norm(x, axis=1, keepdims=True)
+    x = x / np.maximum(norms, 1e-12) * np.sqrt(x.shape[1])
+    return x, y.astype(int)
+
+
+def _load_digits():
+    # 1797 ảnh 8x8, có sẵn trong scikit-learn, không cần mạng. Dùng để chạy thử.
+    x, y = load_digits(return_X_y=True)
+    return x.astype(np.float32) / 16.0, y.astype(int)
+
+
+def load_dataset(name, data_dir="data", n_samples=None, seed=0):
+    """Tải tập dữ liệu theo tên.
+
+    n_samples: nếu đặt (ví dụ 2000) thì chỉ lấy ngẫu nhiên chừng đó mẫu,
+               tiện cho việc chạy thử nhanh. Để None khi chạy thật.
+    """
+    os.makedirs(data_dir, exist_ok=True)
+    cache = os.path.join(data_dir, f"{name}.npz")
+
+    if name == "digits":
+        x, y = _load_digits()
+    elif os.path.exists(cache):
+        saved = np.load(cache)
+        x, y = saved["x"], saved["y"]
+    else:
+        loaders = {"mnist": _load_mnist, "usps": _load_usps, "reuters10k": _load_reuters10k}
+        if name not in loaders:
+            raise ValueError(f"Không có tập dữ liệu '{name}'. Chọn: mnist, usps, reuters10k, digits")
+        x, y = loaders[name](data_dir)
+        np.savez_compressed(cache, x=x, y=y)
+
+    if n_samples is not None and n_samples < len(x):
+        idx = np.random.RandomState(seed).choice(len(x), n_samples, replace=False)
+        x, y = x[idx], y[idx]
+
+    print(f"[{name}] x: {x.shape}, số cụm thật: {len(np.unique(y))}")
+    return x, y
