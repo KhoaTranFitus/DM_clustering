@@ -36,12 +36,28 @@ class AutoEncoder(nn.Module):
     def __init__(self, input_dim, hidden_dims=(500, 500, 2000, 10)):
         super().__init__()
         # TODO: tạo self.encoder và self.decoder bằng nn.Sequential(nn.Linear, nn.ReLU, ...)
-        raise NotImplementedError
+        enc_dim = [input_dim] + list(hidden_dims)
+        dec_dim = enc_dim[::-1]
 
+        self.encoder = self._build(enc_dim)
+        self.decoder = self._build(dec_dim)
+
+    @staticmethod
+    def _build(dims):
+        """Tạo chuỗi Linear (+ ReLU) theo danh sách số chiều; lớp cuối không có ReLU."""
+        layers = []
+        n_layers = len(dims) - 1
+        for i in range(n_layers):
+            layers.append(nn.Linear(dims[i],dims[i+1]))
+            if i < n_layers -1:                               # thêm ReLU khi KHÔNG phải lớp cuối
+                layers.append(nn.ReLU())
+        return nn.Sequential(*layers)
+    
     def forward(self, x):
         """Trả về (z, x_bar)."""
-        # TODO
-        raise NotImplementedError
+        z = self.encoder(x)
+        x_bar = self.decoder(z)
+        return z, x_bar
 
 
 def make_loader(x, batch_size, shuffle):
@@ -53,8 +69,25 @@ def make_loader(x, batch_size, shuffle):
 
 def pretrain_autoencoder(ae, x, epochs=200, batch_size=256, lr=0.001, device="cpu"):
     """Bước 1 của IDEC: huấn luyện AE chỉ với loss tái tạo (MSE). Trả về ae."""
-    # TODO: vòng lặp epoch -> batch: forward, F.mse_loss(x_bar, xb), backward, step (Adam)
-    raise NotImplementedError
+    ae.to(device)
+    optimizer = torch.optim.Adam(ae.parameters(), lr=lr)
+    loader = make_loader(x, batch_size, shuffle=True)
+
+    for epoch in range(epochs):
+        total = 0.0
+        for (xb,) in loader:
+            xb = xb.to(device)
+            _, x_bar = ae(xb)                      # chỉ cần x_bar, bỏ qua z
+            loss = F.mse_loss(xb, x_bar)
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            total += loss.item() * len(xb)
+
+        if epoch % 10 == 0 or epoch == epochs - 1:
+            print(f"  pretrain epoch {epoch:3d}  loss tái tạo = {total / len(x):.5f}")
+    return ae
 
 
 @torch.no_grad()
@@ -84,14 +117,17 @@ class ClusteringLayer(nn.Module):
 
     def forward(self, z):
         """z: (n, embed_dim) -> q: (n, n_clusters), mỗi dòng có tổng bằng 1."""
-        # TODO
-        raise NotImplementedError
-
+        diff = z.unsqueeze(1) - self.centers.unsqueeze(0)       # (n, K, d)
+        dist = torch.sum(diff ** 2, dim=2)                      # (1) (n, K): ||z_i - mu_j||^2
+        q = (1.0 + dist / self.alpha) ** (-(self.alpha + 1) / 2)  # (2) Student's t
+        q = q / q.sum(dim=1, keepdim=True)                      # (3) chuẩn hóa: mỗi dòng có tổng = 1
+        return q
 
 def target_distribution(q):
     """Phân phối mục tiêu P:  p_ij = (q_ij^2 / f_j) chuẩn hóa theo j,  với f_j = sum_i q_ij."""
-    # TODO
-    raise NotImplementedError
+    f = q.sum(dim=0)                                  # (1) (K,): độ lớn mềm của mỗi cụm
+    weight = q ** 2 / f                               # (2) bình phương để làm sắc, chia f để cân bằng cụm
+    return weight / weight.sum(dim=1, keepdim=True)   # (3) chuẩn hóa theo dòng
 
 
 class IDEC(nn.Module):
@@ -102,8 +138,9 @@ class IDEC(nn.Module):
 
     def forward(self, x):
         """Trả về (x_bar, q)."""
-        # TODO
-        raise NotImplementedError
+        z, x_bar = self.ae(x)              # cho x đi qua autoencoder
+        q = self.cluster_layer(z)                     # cho z đi qua lớp phân cụm
+        return x_bar, q
 
 
 @torch.no_grad()
@@ -126,14 +163,69 @@ def train_idec(model, x, y, gamma=0.1, recon_weight=1.0, optimizer="adam", lr=0.
     y chỉ dùng để theo dõi độ đo, KHÔNG dùng trong huấn luyện.
     Trả về (y_pred, history) với history là list các dict {"iter", "acc", "nmi", "ari"}.
     """
-    # TODO, theo các bước:
-    # (1) Khởi tạo model.cluster_layer.centers từ embedding z = encode(model.ae, x)
-    # (2) Lặp ite = 0 .. maxiter-1:
-    #     - Mỗi update_interval vòng: tính Q toàn bộ (predict_q), P = target_distribution(Q),
-    #       y_pred mới = argmax Q, ghi độ đo vào history / on_update,
-    #       dừng nếu tỉ lệ điểm đổi cụm < tol
-    #     - Lấy một batch, tính loss = recon_weight * MSE + gamma * KL(P || Q), cập nhật
-    raise NotImplementedError
+    model.to(device)
+    n_clusters = model.cluster_layer.centers.shape[0]
+
+    # (A) Khởi tạo tâm cụm trên embedding của AE đã pretrain
+    z = encode(model.ae, x, device=device)
+    if init == "kmeans":
+        kmeans = KMeans(n_clusters=n_clusters, n_init=20, random_state=seed)
+        y_pred = kmeans.fit_predict(z)                         # chạy k-means trên z, lấy nhãn
+        centers = kmeans.cluster_centers_                        # tâm cụm k-means tìm được
+    else:  # "random": chọn ngẫu nhiên K điểm làm tâm (dùng cho ablation)
+        idx = np.random.RandomState(seed).choice(len(z), n_clusters, replace=False)
+        centers = z[idx]
+        y_pred = ((z[:, None, :] - centers[None]) ** 2).sum(axis=2).argmin(axis=1)
+    model.cluster_layer.centers.data = torch.tensor(centers, dtype=torch.float32, device=device)
+    print(f"  Khởi tạo ({init}):", evaluate(y, y_pred))
+
+    # (B) Optimizer
+    if optimizer == "adam":
+        opt = torch.optim.Adam(model.parameters(), lr=lr)
+    else:
+        opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=0.99)
+
+    x_all = torch.from_numpy(np.asarray(x, dtype=np.float32))
+    n = len(x_all)
+    n_batches = int(np.ceil(n / batch_size))
+    history = []
+    p_all = None
+
+    for ite in range(int(maxiter)):
+        # (C) Mỗi update_interval vòng: tính lại P, ghi độ đo, kiểm tra hội tụ
+        if ite % update_interval == 0:
+            q_all = predict_q(model, x, device=device)
+            p_all = target_distribution(q_all)                      # P từ Q
+            y_pred_new = q_all.argmax(dim=1).numpy()                  # cụm có q lớn nhất của mỗi điểm (numpy)
+
+            scores = evaluate(y, y_pred_new)
+            history.append({"iter": ite, **scores})
+            print(f"  iter {ite:5d}  {scores}")
+            if on_update is not None:
+                on_update({"iter": ite, **scores})
+
+            delta_label = np.mean(y_pred_new != y_pred)               # tỉ lệ điểm đổi cụm so với lần trước
+            y_pred = y_pred_new
+            if ite > 0 and delta_label < tol:
+                print(f"  Dừng: delta_label = {delta_label:.5f} < tol = {tol}")
+                break
+
+        # (D) Một bước huấn luyện trên batch kế tiếp
+        b = ite % n_batches
+        idx = slice(b * batch_size, min((b + 1) * batch_size, n))
+        xb = x_all[idx].to(device)
+        pb = p_all[idx].to(device)
+
+        x_bar, qb = model(xb)
+        loss_c = F.kl_div(qb.log(), pb, reduction="batchmean")   # KL(P || Q)
+        loss_r = F.mse_loss(x_bar, xb)                         # loss tái tạo
+        loss = recon_weight * loss_r + gamma * loss_c                                    # tổng loss của IDEC
+
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+
+    return y_pred, history
 
 
 # =============================================================================
