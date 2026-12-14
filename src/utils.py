@@ -25,7 +25,7 @@ COMMON = {
 DATASET_CONFIGS = {
     "mnist":         {"n_clusters": 10, "update_interval": 140, "optimizer": "adam", "lr": 0.001},
     "usps":          {"n_clusters": 10, "update_interval": 30,  "optimizer": "sgd",  "lr": 0.1},
-    "reuters10k":    {"n_clusters": 4,  "update_interval": 3,   "optimizer": "sgd",  "lr": 0.01},
+    "reuters10k":    {"n_clusters": 4,  "update_interval": 3,   "optimizer": "sgd",  "lr": 0.1},
     # Tập dữ liệu mới (không có trong bài): dùng cùng cấu hình với MNIST
     "fashion_mnist": {"n_clusters": 10, "update_interval": 140, "optimizer": "adam", "lr": 0.001},
     # Tập nhỏ có sẵn trong scikit-learn, chỉ dùng để chạy thử code cho nhanh
