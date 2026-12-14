@@ -1,0 +1,63 @@
+"""Siêu tham số theo bài IDEC (Guo et al., IJCAI 2017) và các hàm tiện ích nhỏ.
+
+    - Kiến trúc autoencoder: d - 500 - 500 - 2000 - 10
+    - Pretrain: Adam, lr = 0.001, batch 256, 200 epoch
+    - Phân cụm: gamma = 0.1, batch 256, tol = 0.1%, tối đa 20000 vòng lặp
+    - update_interval (T): MNIST 140, USPS 30, REUTERS-10K 3
+    - Optimizer giai đoạn phân cụm: Adam cho MNIST, SGD (momentum 0.99) cho
+      USPS và REUTERS-10K. Learning rate của REUTERS-10K cần đối chiếu lại với bài.
+"""
+import random
+
+import numpy as np
+import torch
+
+COMMON = {
+    "hidden_dims": [500, 500, 2000, 10],
+    "batch_size": 256,
+    "pretrain_epochs": 200,
+    "pretrain_lr": 0.001,
+    "gamma": 0.1,
+    "tol": 0.001,
+    "maxiter": 20000,
+}
+
+DATASET_CONFIGS = {
+    "mnist":         {"n_clusters": 10, "update_interval": 140, "optimizer": "adam", "lr": 0.001},
+    "usps":          {"n_clusters": 10, "update_interval": 30,  "optimizer": "sgd",  "lr": 0.1},
+    "reuters10k":    {"n_clusters": 4,  "update_interval": 3,   "optimizer": "sgd",  "lr": 0.01},
+    # Tập dữ liệu mới (không có trong bài): dùng cùng cấu hình với MNIST
+    "fashion_mnist": {"n_clusters": 10, "update_interval": 140, "optimizer": "adam", "lr": 0.001},
+    # Tập nhỏ có sẵn trong scikit-learn, chỉ dùng để chạy thử code cho nhanh
+    "digits":        {"n_clusters": 10, "update_interval": 10,  "optimizer": "adam", "lr": 0.001},
+}
+
+
+def get_config(dataset):
+    """Gộp cấu hình chung với cấu hình riêng của từng tập dữ liệu."""
+    cfg = dict(COMMON)
+    cfg.update(DATASET_CONFIGS[dataset])
+    return cfg
+
+
+def set_seed(seed):
+    """Đặt seed để kết quả lặp lại được giữa các lần chạy."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+def get_device():
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+
+def save_table(rows, path):
+    """Lưu danh sách dict thành file CSV (dùng cho bảng trong báo cáo)."""
+    import csv
+    import os
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+    print("Đã lưu", path)

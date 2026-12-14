@@ -1,4 +1,5 @@
-"""Tải và chuẩn hóa dữ liệu: MNIST, USPS, REUTERS-10K (và digits để chạy thử).
+"""Tải và chuẩn hóa dữ liệu: MNIST, USPS, REUTERS-10K, Fashion-MNIST (tập mới)
+và digits (để chạy thử).
 
 Chỉ dùng scikit-learn để tải dữ liệu (fetch_openml, fetch_rcv1), không cần torchvision.
 Lần đầu tải sẽ lâu; sau đó dữ liệu được lưu thành file .npz trong thư mục data/
@@ -23,6 +24,14 @@ def _to_int_labels(y):
 def _load_mnist(data_dir):
     # 70000 ảnh chữ số viết tay 28x28 -> vector 784 chiều, chia 255 để về [0, 1]
     x, y = fetch_openml("mnist_784", version=1, as_frame=False,
+                        parser="liac-arff", data_home=data_dir, return_X_y=True)
+    return x.astype(np.float32) / 255.0, _to_int_labels(y)
+
+
+def _load_fashion_mnist(data_dir):
+    # Tập dữ liệu mới: 70000 ảnh quần áo 28x28, 10 loại. Cùng kích thước với MNIST
+    # nhưng khó phân cụm hơn (áo sơ mi và áo thun trông rất giống nhau).
+    x, y = fetch_openml("Fashion-MNIST", version=1, as_frame=False,
                         parser="liac-arff", data_home=data_dir, return_X_y=True)
     return x.astype(np.float32) / 255.0, _to_int_labels(y)
 
@@ -92,9 +101,10 @@ def load_dataset(name, data_dir="data", n_samples=None, seed=0):
         saved = np.load(cache)
         x, y = saved["x"], saved["y"]
     else:
-        loaders = {"mnist": _load_mnist, "usps": _load_usps, "reuters10k": _load_reuters10k}
+        loaders = {"mnist": _load_mnist, "usps": _load_usps, "reuters10k": _load_reuters10k,
+                   "fashion_mnist": _load_fashion_mnist}
         if name not in loaders:
-            raise ValueError(f"Không có tập dữ liệu '{name}'. Chọn: mnist, usps, reuters10k, digits")
+            raise ValueError(f"Không có tập dữ liệu '{name}'. Chọn: mnist, usps, reuters10k, fashion_mnist, digits")
         x, y = loaders[name](data_dir)
         np.savez_compressed(cache, x=x, y=y)
 

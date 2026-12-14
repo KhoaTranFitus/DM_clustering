@@ -1,0 +1,6 @@
+numpy
+scipy
+scikit-learn
+torch
+matplotlib   # vẽ hình
+wandb        # lưu và đối chiếu kết quả thí nghiệm
