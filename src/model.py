@@ -294,7 +294,7 @@ def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None):
     y_pred = KMeans(n_clusters=k, n_init=20, random_state=seed).fit_predict(z)
     results["AE+k-means"] = evaluate(y, y_pred)
 
-    results["DEC"], _, _ = run_idec(x, y, cfg, ae_state, gamma=1.0, recon_weight=0.0,
+    results["DEC"], _, _ = run_idec(x, y, cfg, ae_state, gamma=cfg["gamma"], recon_weight=0.0,
                                     seed=seed, device=device, maxiter=maxiter)
     results["IDEC"], _, _ = run_idec(x, y, cfg, ae_state, seed=seed, device=device,
                                      maxiter=maxiter)
