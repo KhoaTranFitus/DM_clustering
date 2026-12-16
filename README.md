@@ -74,7 +74,8 @@ Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu
 | gamma | 0.1 |
 | tol | 0.1% |
 | update_interval | MNIST 140, USPS 30, REUTERS-10K 3 |
-| Optimizer phân cụm | MNIST: Adam lr 0.001; USPS: SGD lr 0.1; REUTERS-10K: SGD lr 0.01 (momentum 0.99) |
+| Optimizer phân cụm | MNIST: Adam lr 0.001; USPS và REUTERS-10K: SGD lr 0.1, momentum 0.99 |
+| DEC | gamma = 1, bỏ loss tái tạo (Eq. 6 của bài) |
 
 ## Điểm khác so với bài gốc
 
@@ -82,3 +83,6 @@ Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu
 - USPS được đưa về khoảng [0, 1].
 - REUTERS-10K được dựng lại gần đúng từ ma trận tf-idf có sẵn của RCV1 (chọn 2000 từ xuất hiện nhiều nhất).
 - DEC dùng chung autoencoder pretrain với IDEC để so sánh công bằng.
+- Bài pretrain bằng stacked denoising autoencoder theo từng lớp (như DEC); ở đây pretrain end-to-end không nhiễu.
+- Bài chuẩn hóa mỗi mẫu sao cho (1/d)·||x||² ≈ 1; ở đây MNIST/Fashion-MNIST chia 255, USPS đưa về [0, 1].
+- Khởi tạo trọng số mặc định của PyTorch khác Keras (glorot_uniform) trong code gốc.
