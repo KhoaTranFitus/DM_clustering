@@ -1,0 +1,13 @@
+method,metric,ours,paper,deviation_%
+k-means,acc,0.6739,0.6682,0.85
+k-means,nmi,0.6144,,
+k-means,ari,0.5377,,
+AE+k-means,acc,0.6956,0.6931,0.36
+AE+k-means,nmi,0.658,0.662,-0.6
+AE+k-means,ari,0.5372,,
+DEC,acc,0.7691,0.7408,3.82
+DEC,nmi,0.7947,0.7529,5.55
+DEC,ari,0.7166,,
+IDEC,acc,0.7817,0.7605,2.79
+IDEC,nmi,0.8092,0.7846,3.14
+IDEC,ari,0.7332,,
