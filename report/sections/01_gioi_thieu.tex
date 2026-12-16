@@ -1,0 +1,40 @@
+\section{Giới thiệu}
+\label{sec:gioithieu}
+
+\subsection{Vấn đề được giải quyết}
+
+Hãy hình dung một bưu điện có 70\,000 ảnh chữ số viết tay cắt ra từ phong bì nhưng không ai ghi lại ảnh nào là số mấy. Gán nhãn thủ công thì tốn công, còn nếu máy tự gom được các ảnh cùng chữ số vào một nhóm thì mỗi nhóm chỉ cần một người nhìn qua vài ảnh để đặt tên. Một tòa soạn muốn chia kho bài viết theo chủ đề, hay một cửa hàng muốn nhóm khách theo hành vi mua sắm, cũng gặp đúng bài toán này: có nhiều dữ liệu, không có nhãn, và cần tìm ra các nhóm tự nhiên. Đó là \emph{phân cụm} (clustering).
+
+Khó khăn nằm ở chỗ \emph{đo độ giống nhau}. Một ảnh $28\times28$ là một điểm trong không gian 784 chiều. Nếu dịch một chữ số sang phải vài pixel, mắt người vẫn thấy cùng một chữ số, nhưng khoảng cách Euclid giữa hai ảnh có thể lớn hơn khoảng cách giữa hai chữ số khác nhau nằm cùng vị trí. Thuật toán dựa trên khoảng cách như k-means vì thế dễ gom nhầm ngay từ đầu: trên MNIST nó chỉ đạt độ chính xác 53.24\% \cite{idec}.
+
+Hướng giải quyết của \emph{phân cụm sâu} (deep clustering) là học một mạng nơ-ron biến $x$ thành vector ngắn $z$ (\emph{embedding}, biểu diễn nhúng) sao cho các điểm cùng nhóm nằm gần nhau, rồi phân cụm trên $z$. Bài toán trở thành con gà và quả trứng: muốn học $z$ tốt thì cần biết cụm, mà muốn biết cụm thì cần $z$ tốt. Bài báo IDEC (Improved Deep Embedded Clustering) \cite{idec} tập trung vào một rủi ro cụ thể khi giải hai việc này cùng lúc: tín hiệu phân cụm do chính mô hình tự sinh ra có thể \emph{làm hỏng} không gian nhúng.
+
+\subsection{Hạn chế của các phương pháp trước}
+
+\subsubsection{Phương pháp hai giai đoạn (AE+k-means)}
+\emph{Ý tưởng cốt lõi:} huấn luyện một autoencoder (AE, mạng tự mã hóa) để nén rồi dựng lại dữ liệu, sau đó bỏ phần dựng lại và chạy k-means trên embedding. Các công trình \cite{tian,peng} đi theo khuôn mẫu ``học biểu diễn trước, phân cụm sau'' này với những ràng buộc khác nhau trên embedding.
+
+\emph{Hạn chế:} hai bước không trao đổi thông tin. AE chỉ được yêu cầu dựng lại ảnh, nên nó dành dung lượng của $z$ cho mọi thứ giúp dựng lại tốt, kể cả độ nghiêng và độ đậm của nét bút, dù các yếu tố đó không giúp phân biệt số 4 với số 9. Khi k-means gặp hai cụm chồng lên nhau thì đã muộn, vì không có đường nào để báo ngược lại cho mạng.
+
+\emph{Vì sao đáng ngại trong thực tế:} chất lượng phân cụm bị giới hạn bởi một mục tiêu không liên quan đến phân cụm, và chạy k-means lâu hơn cũng không giúp được gì. Trên REUTERS-10K, NMI chỉ đạt 39.79\%, trong khi DEC, cũng khởi tạo từ AE và k-means, đạt 49.76\% \cite{idec}.
+
+\subsubsection{DEC (Deep Embedded Clustering)}
+\emph{Ý tưởng cốt lõi:} DEC \cite{dec} pretrain AE, \emph{bỏ decoder}, rồi tinh chỉnh encoder cùng các tâm cụm. Vì không có nhãn, DEC tự tạo ra ``đáp án mềm'' $P$ bằng cách làm sắc dự đoán hiện tại $Q$, rồi ép $Q$ tiến về $P$. Đây là một dạng tự huấn luyện (self-training): học từ những dự đoán mà mô hình đang tự tin.
+
+\emph{Hạn chế:} sau khi bỏ decoder, không còn gì buộc $z$ phải giữ thông tin về $x$. Encoder được tự do bóp méo không gian miễn là $\KL(P\Vert Q)$ giảm. Nếu một số 4 bị xếp nhầm vào cụm số 9 với độ tự tin cao, hàm mất mát lại thưởng cho việc kéo nó vào sâu hơn. Bài báo minh họa điều này bằng hai cụm số 4 và số 9: lúc đầu còn tách được, cuối quá trình huấn luyện DEC thì trộn lẫn hoàn toàn.
+
+\emph{Vì sao đáng ngại trong thực tế:} khi không có nhãn, người dùng chỉ nhìn thấy loss giảm và các cụm ngày càng gọn, tức là mọi dấu hiệu bên ngoài đều tốt, trong khi lỗi gán sai đang được củng cố. Đây là kiểu lỗi rất khó phát hiện.
+
+\subsubsection{JULE}
+\emph{Ý tưởng cốt lõi:} JULE \cite{jule} đan xen phân cụm kết tụ (agglomerative) ở lượt tiến với cập nhật mạng tích chập ở lượt lùi, dùng một hàm mất mát bộ ba (triplet) có trọng số. \emph{Hạn chế} mà IDEC nêu ra là cấu trúc hồi quy phức tạp. Phương pháp còn phải duy trì ma trận độ tương đồng và cập nhật nó qua nhiều lần gộp cụm, nên khó cài đặt hơn so với việc tối ưu một hàm mất mát duy nhất bằng SGD.
+
+\subsection{Đóng góp chính}
+\label{sec:donggop}
+
+Bài báo tự liệt kê ba đóng góp. Nhóm sắp xếp lại theo bản chất như sau.
+
+\begin{itemize}
+\item \textbf{Đóng góp kỹ thuật.} Giữ lại decoder trong giai đoạn phân cụm và tối ưu đồng thời $L=\Lr+\gamma\Lc$. Loss tái tạo $\Lr$ đóng vai trò ``dây neo'' giữ embedding gắn với dữ liệu, còn $\gamma<1$ quy định độ dài của sợi dây. Đi kèm là việc bỏ nhiễu đầu vào ở giai đoạn này, vì ta cần phân cụm dữ liệu sạch. Thay đổi nhỏ về mã nguồn nhưng DEC trở thành một trường hợp riêng ($\gamma=1$, $\Lr\equiv0$).
+\item \textbf{Đóng góp thực nghiệm.} So sánh trên ba tập dữ liệu; theo dõi đồng thời độ chính xác và hai loss trong lúc huấn luyện; trực quan hóa embedding; khảo sát $\gamma$ cùng learning rate. Các thí nghiệm này ủng hộ nhận định rằng phần cải thiện đến từ việc bảo toàn cấu trúc, không phải vì AE được huấn luyện lâu hơn.
+\item \textbf{Đóng góp lý thuyết: gần như không có.} Bài báo không phát biểu định lý hay chứng minh nào. ``$\Lr$ bảo toàn cấu trúc cục bộ'' là một \emph{giả thuyết} dựa trên tài liệu trước và được kiểm chứng gián tiếp. Mục~\ref{sec:lythuyet} trình bày những gì nhóm tự chứng minh được quanh giả thuyết này.
+\end{itemize}
