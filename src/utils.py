@@ -6,7 +6,8 @@
     - update_interval (T): MNIST 140, USPS 30, REUTERS-10K 3
     - Optimizer giai đoạn phân cụm: Adam cho MNIST, SGD (momentum 0.99) cho
       USPS và REUTERS-10K, cả hai lr = 0.1 (Mục 4.2 của bài).
-    - DEC = IDEC với gamma = 1 và bỏ loss tái tạo (Eq. 6), xem compare_methods.
+    - DEC = IDEC với gamma = 1 và bỏ loss tái tạo (Eq. 6), optimizer SGD lr 0.01,
+      momentum 0.9 như code DEC gốc; xem compare_methods.
 """
 import random
 
@@ -21,6 +22,13 @@ COMMON = {
     "gamma": 0.1,
     "tol": 0.001,
     "maxiter": 20000,
+    "momentum": 0.99,          # momentum của SGD giai đoạn phân cụm IDEC (USPS, REUTERS-10K)
+    # DEC (baseline): optimizer như code DEC gốc (XifengGuo/DEC-keras): SGD(0.01, 0.9) cho mọi tập.
+    # Không dùng SGD lr 0.1, momentum 0.99 của IDEC cho DEC: với gamma = 1 bước cập nhật
+    # của loss phân cụm lớn gấp ~100 lần IDEC và DEC bị sụp về 1 cụm (USPS).
+    "dec_optimizer": "sgd",
+    "dec_lr": 0.01,
+    "dec_momentum": 0.9,
 }
 
 DATASET_CONFIGS = {

@@ -20,9 +20,9 @@ File bài báo: [`paper/`](paper/)
 │   ├── metrics.py    # ACC, NMI, ARI
 │   └── utils.py      # siêu tham số theo bài, seed, lưu bảng
 ├── notebooks/
-│   ├── 01_main_results.ipynb   # so sánh k-means, AE+k-means, DEC, IDEC với bài báo
-│   ├── 02_ablation.ipynb       # đổi gamma, bỏ loss tái tạo, đổi cách khởi tạo
-│   └── 03_new_dataset.ipynb    # áp dụng lên Fashion-MNIST
+│   ├── 01_main_results.ipynb   # so sánh k-means, AE+k-means, DEC, IDEC với bài báo (3 tập × 3 seed)
+│   ├── 02_ablation.ipynb       # đổi gamma, bỏ loss tái tạo, đổi cách khởi tạo (3 tập)
+│   └── 03_new_dataset.ipynb    # áp dụng lên Fashion-MNIST (3 seed, thêm độ đo không nhãn)
 └── results/          # bảng CSV và hình dùng trong báo cáo
 ```
 
@@ -51,8 +51,12 @@ jupyter notebook notebooks/
 Đặt `DATASET = "digits"` để chạy thử mà không cần tải dữ liệu.
 Đặt `USE_WANDB = False` nếu chưa muốn log lên W&B.
 
-Chạy notebook 01 trước: nó pretrain autoencoder và lưu trọng số vào `results/weights/`.
-Notebook 02 và 03 dùng lại trọng số này.
+Thứ tự chạy:
+1. Notebook 01: một lần Run all chạy 3 tập × 3 seed, pretrain AE và lưu vào `results/weights/`,
+   gộp kết quả vào `results/main_summary.csv`.
+2. Notebook 02: dùng lại AE seed 0 của notebook 01 (trên Kaggle: gắn output notebook 01 làm Input,
+   ô thứ hai tự chép file `.pt` vào `results/weights/`). Kết quả: `results/ablation_summary.csv`.
+3. Notebook 03: tự pretrain AE cho Fashion-MNIST với 3 seed. Kết quả: `results/newdata_fashion_mnist_summary.csv`.
 
 ## Dữ liệu
 
@@ -75,7 +79,7 @@ Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu
 | tol | 0.1% |
 | update_interval | MNIST 140, USPS 30, REUTERS-10K 3 |
 | Optimizer phân cụm | MNIST: Adam lr 0.001; USPS và REUTERS-10K: SGD lr 0.1, momentum 0.99 |
-| DEC | gamma = 1, bỏ loss tái tạo (Eq. 6 của bài) |
+| DEC | gamma = 1, bỏ loss tái tạo (Eq. 6 của bài); SGD lr 0.01, momentum 0.9 như code DEC gốc |
 
 ## Điểm khác so với bài gốc
 
