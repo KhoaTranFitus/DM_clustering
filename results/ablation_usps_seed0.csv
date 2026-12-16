@@ -1,0 +1,16 @@
+dataset,setting,value,acc,nmi,ari
+usps,gamma,0.01,0.7847,0.8175,0.7389
+usps,gamma,0.05,0.7787,0.8095,0.7314
+usps,gamma,0.1,0.7817,0.8092,0.7332
+usps,gamma,0.5,0.7843,0.7946,0.7231
+usps,gamma,1.0,0.2068,0.0598,0.0016
+usps,no_recon,0.0,0.7691,0.7947,0.7166
+usps,dec,1.0,0.7807,0.7959,0.7177
+usps,idec_decopt,0.1,0.7356,0.7118,0.6227
+usps,idec_decopt,1.0,0.7832,0.8013,0.7244
+usps,init_kmeans,0,0.7817,0.8092,0.7332
+usps,init_kmeans,1,0.7823,0.8128,0.737
+usps,init_kmeans,2,0.7841,0.8137,0.738
+usps,init_random,0,0.6293,0.6681,0.5166
+usps,init_random,1,0.6721,0.6986,0.5817
+usps,init_random,2,0.615,0.6596,0.5405
