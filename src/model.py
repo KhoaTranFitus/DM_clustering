@@ -151,12 +151,12 @@ def predict_q(model, x, batch_size=1024, device="cpu"):
 
 
 def train_idec(model, x, y, gamma=0.1, recon_weight=1.0, optimizer="adam", lr=0.001,
-               batch_size=256, update_interval=140, tol=0.001, maxiter=20000,
+               momentum=0.99, batch_size=256, update_interval=140, tol=0.001, maxiter=20000,
                init="kmeans", seed=0, device="cpu", on_update=None):
     """Bước 2 của IDEC: huấn luyện đồng thời phân cụm và autoencoder.
 
     init:      "kmeans" (như bài báo) hoặc "random" (ablation tự thiết kế).
-    optimizer: "adam" hoặc "sgd" (SGD dùng momentum 0.99).
+    optimizer: "adam" hoặc "sgd" (SGD dùng momentum, IDEC: 0.99, DEC gốc: 0.9).
     on_update: hàm nhận dict độ đo mỗi lần cập nhật P, ví dụ wandb.log. Có thể là None.
     y chỉ dùng để theo dõi độ đo, KHÔNG dùng trong huấn luyện.
     Trả về (y_pred, history) với history là list các dict {"iter", "acc", "nmi", "ari"}.
@@ -181,7 +181,7 @@ def train_idec(model, x, y, gamma=0.1, recon_weight=1.0, optimizer="adam", lr=0.
     if optimizer == "adam":
         opt = torch.optim.Adam(model.parameters(), lr=lr)
     else:
-        opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=0.99)
+        opt = torch.optim.SGD(model.parameters(), lr=lr, momentum=momentum)
 
     x_all = torch.from_numpy(np.asarray(x, dtype=np.float32))
     n = len(x_all)
@@ -230,13 +230,16 @@ def train_idec(model, x, y, gamma=0.1, recon_weight=1.0, optimizer="adam", lr=0.
 # Phần 3. Hàm gọn để chạy một thí nghiệm (dùng trong notebook)
 # =============================================================================
 def run_idec(x, y, cfg, ae_state, gamma=None, recon_weight=1.0, init="kmeans",
-             seed=0, device="cpu", maxiter=None, on_update=None):
+             seed=0, device="cpu", maxiter=None, on_update=None,
+             optimizer=None, lr=None, momentum=None):
     """Tạo IDEC từ trọng số AE đã pretrain (ae_state) rồi huấn luyện.
 
     Mỗi lần gọi đều nạp lại AE từ ae_state, nên các thí nghiệm không ảnh hưởng nhau.
     Ví dụ:  run_idec(x, y, cfg, ae_state)                    -> IDEC
             run_idec(x, y, cfg, ae_state, gamma=1.0,
-                     recon_weight=0.0)                        -> DEC (gamma = 1)
+                     recon_weight=0.0, optimizer="sgd",
+                     lr=0.01, momentum=0.9)                   -> DEC (cấu hình gốc)
+    optimizer, lr, momentum: None thì lấy theo cfg (cấu hình IDEC của tập dữ liệu).
     Trả về (dict độ đo, y_pred, model).
     """
     torch.manual_seed(seed)
@@ -246,7 +249,10 @@ def run_idec(x, y, cfg, ae_state, gamma=None, recon_weight=1.0, init="kmeans",
     y_pred, _ = train_idec(
         model, x, y,
         gamma=cfg["gamma"] if gamma is None else gamma,
-        recon_weight=recon_weight, optimizer=cfg["optimizer"], lr=cfg["lr"],
+        recon_weight=recon_weight,
+        optimizer=cfg["optimizer"] if optimizer is None else optimizer,
+        lr=cfg["lr"] if lr is None else lr,
+        momentum=cfg["momentum"] if momentum is None else momentum,
         batch_size=cfg["batch_size"], update_interval=cfg["update_interval"],
         tol=cfg["tol"], maxiter=maxiter or cfg["maxiter"], init=init,
         seed=seed, device=device, on_update=on_update)
@@ -277,7 +283,8 @@ def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None, on_
 
         k-means      : k-means trên dữ liệu gốc x
         AE+k-means   : k-means trên embedding z của AE đã pretrain
-        DEC          : bỏ loss tái tạo (recon_weight = 0, gamma = 1, theo Eq. 6 của bài)
+        DEC          : bỏ loss tái tạo (recon_weight = 0, gamma = 1, theo Eq. 6 của bài),
+                       optimizer như code DEC gốc: SGD lr 0.01, momentum 0.9 (cfg["dec_*"])
         IDEC         : đầy đủ (recon_weight = 1, gamma = cfg["gamma"] = 0.1)
 
     Trả về (results, models): results = {tên: độ đo}, models = {"DEC": model, "IDEC": model}
@@ -303,7 +310,9 @@ def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None, on_
     models = {}
     results["DEC"], _, models["DEC"] = run_idec(x, y, cfg, ae_state, gamma=1.0, recon_weight=0.0,
                                                 seed=seed, device=device, maxiter=maxiter,
-                                                on_update=_cb("DEC"))
+                                                on_update=_cb("DEC"),
+                                                optimizer=cfg["dec_optimizer"], lr=cfg["dec_lr"],
+                                                momentum=cfg["dec_momentum"])
     results["IDEC"], _, models["IDEC"] = run_idec(x, y, cfg, ae_state, seed=seed, device=device,
                                                   maxiter=maxiter, on_update=_cb("IDEC"))
     for name, scores in results.items():
