@@ -1,0 +1,3 @@
+seed,method,silhouette,davies_bouldin,calinski_harabasz
+1,DEC,0.9468,0.0678,2612014.2
+1,IDEC,0.9309,0.0923,2001434.5
