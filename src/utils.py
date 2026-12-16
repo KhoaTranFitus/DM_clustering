@@ -5,7 +5,8 @@
     - Phân cụm: gamma = 0.1, batch 256, tol = 0.1%, tối đa 20000 vòng lặp
     - update_interval (T): MNIST 140, USPS 30, REUTERS-10K 3
     - Optimizer giai đoạn phân cụm: Adam cho MNIST, SGD (momentum 0.99) cho
-      USPS và REUTERS-10K. Learning rate của REUTERS-10K cần đối chiếu lại với bài.
+      USPS và REUTERS-10K, cả hai lr = 0.1 (Mục 4.2 của bài).
+    - DEC = IDEC với gamma = 1 và bỏ loss tái tạo (Eq. 6), xem compare_methods.
 """
 import random
 
@@ -41,13 +42,17 @@ def get_config(dataset):
 
 
 def set_seed(seed):
-    """Đặt seed để kết quả lặp lại được giữa các lần chạy."""
+    """Đặt seed và bật chế độ tất định để kết quả lặp lại được giữa các lần chạy."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 def get_device():
+    """Trả về GPU nếu có, ngược lại CPU."""
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 

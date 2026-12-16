@@ -1,9 +1,5 @@
 """Mô hình IDEC: autoencoder + lớp phân cụm + vòng huấn luyện.
 
-File này là KHUNG: các hàm đánh dấu TODO cần tự cài đặt.
-Thứ tự nên làm: AutoEncoder -> pretrain_autoencoder -> ClusteringLayer
--> target_distribution -> IDEC.forward -> train_idec.
-
 1) Autoencoder (AE) học cách NÉN rồi GIẢI NÉN dữ liệu:
        encoder: x (784 chiều) -> z (10 chiều)       # "embedding"
        decoder: z (10 chiều)  -> x_bar (784 chiều)  # dựng lại x
@@ -11,7 +7,8 @@ Thứ tự nên làm: AutoEncoder -> pretrain_autoencoder -> ClusteringLayer
 2) IDEC huấn luyện đồng thời:  L = recon_weight * L_r + gamma * L_c
    - L_r (MSE tái tạo): giữ cấu trúc cục bộ của dữ liệu trong không gian z.
    - L_c = KL(P || Q): kéo các điểm về gần tâm cụm của nó.
-   recon_weight = 1 -> IDEC;  recon_weight = 0 -> DEC (bỏ loss tái tạo).
+   IDEC: recon_weight = 1, gamma = 0.1.
+   DEC : recon_weight = 0, gamma = 1 (bài báo, Eq. 6: gamma = 1 và L_r = 0 thì về DEC).
 """
 import os
 
@@ -35,7 +32,6 @@ class AutoEncoder(nn.Module):
 
     def __init__(self, input_dim, hidden_dims=(500, 500, 2000, 10)):
         super().__init__()
-        # TODO: tạo self.encoder và self.decoder bằng nn.Sequential(nn.Linear, nn.ReLU, ...)
         enc_dim = [input_dim] + list(hidden_dims)
         dec_dim = enc_dim[::-1]
 
@@ -131,6 +127,8 @@ def target_distribution(q):
 
 
 class IDEC(nn.Module):
+    """Autoencoder (đã pretrain) nối với lớp phân cụm; forward trả về (x_bar, q)."""
+
     def __init__(self, autoencoder, n_clusters, embed_dim=10):
         super().__init__()
         self.ae = autoencoder
@@ -238,7 +236,7 @@ def run_idec(x, y, cfg, ae_state, gamma=None, recon_weight=1.0, init="kmeans",
     Mỗi lần gọi đều nạp lại AE từ ae_state, nên các thí nghiệm không ảnh hưởng nhau.
     Ví dụ:  run_idec(x, y, cfg, ae_state)                    -> IDEC
             run_idec(x, y, cfg, ae_state, gamma=1.0,
-                     recon_weight=0.0)                        -> DEC
+                     recon_weight=0.0)                        -> DEC (gamma = 1)
     Trả về (dict độ đo, y_pred, model).
     """
     torch.manual_seed(seed)
@@ -274,13 +272,18 @@ def load_or_pretrain(x, cfg, path, epochs=None, device="cpu"):
     return state
 
 
-def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None):
-    """Chạy 4 phương pháp của bảng kết quả chính, trả về dict {tên: độ đo}.
+def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None, on_update=None):
+    """Chạy 4 phương pháp của bảng kết quả chính.
 
         k-means      : k-means trên dữ liệu gốc x
         AE+k-means   : k-means trên embedding z của AE đã pretrain
-        DEC          : bỏ loss tái tạo (recon_weight = 0, gamma = 1)
-        IDEC         : đầy đủ (recon_weight = 1, gamma = 0.1)
+        DEC          : bỏ loss tái tạo (recon_weight = 0, gamma = 1, theo Eq. 6 của bài)
+        IDEC         : đầy đủ (recon_weight = 1, gamma = cfg["gamma"] = 0.1)
+
+    Trả về (results, models): results = {tên: độ đo}, models = {"DEC": model, "IDEC": model}
+    để notebook dùng lại model đã huấn luyện (vẽ t-SNE) thay vì huấn luyện lại.
+    on_update: hàm nhận (tên phương pháp, dict độ đo) mỗi lần cập nhật P, dùng để log
+               đường cong huấn luyện của DEC và IDEC lên W&B. Có thể là None.
     """
     k = cfg["n_clusters"]
     results = {}
@@ -294,10 +297,15 @@ def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None):
     y_pred = KMeans(n_clusters=k, n_init=20, random_state=seed).fit_predict(z)
     results["AE+k-means"] = evaluate(y, y_pred)
 
-    results["DEC"], _, _ = run_idec(x, y, cfg, ae_state, gamma=cfg["gamma"], recon_weight=0.0,
-                                    seed=seed, device=device, maxiter=maxiter)
-    results["IDEC"], _, _ = run_idec(x, y, cfg, ae_state, seed=seed, device=device,
-                                     maxiter=maxiter)
+    def _cb(name):
+        return None if on_update is None else (lambda scores: on_update(name, scores))
+
+    models = {}
+    results["DEC"], _, models["DEC"] = run_idec(x, y, cfg, ae_state, gamma=1.0, recon_weight=0.0,
+                                                seed=seed, device=device, maxiter=maxiter,
+                                                on_update=_cb("DEC"))
+    results["IDEC"], _, models["IDEC"] = run_idec(x, y, cfg, ae_state, seed=seed, device=device,
+                                                  maxiter=maxiter, on_update=_cb("IDEC"))
     for name, scores in results.items():
         print(f"{name:<12} {scores}")
-    return results
+    return results, models
