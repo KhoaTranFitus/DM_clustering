@@ -1,0 +1,124 @@
+% Báo cáo đồ án - mẫu IEEE conference.
+% Biên dịch: pdfLaTeX (Overleaf) hoặc XeLaTeX / Tectonic, chạy 2 lần để có tham chiếu chéo.
+% Khi dùng Overleaf, tải lên cả report/ và results/ (hình lấy từ ../results/figures).
+%
+% PHÂN CÔNG (mỗi người chỉ sửa file của mình để tránh xung đột khi merge)
+%   Mục                            File                        Phụ trách      Số trang dự kiến
+%   Tóm tắt                        sections/00_tom_tat.tex     Thông          0.5
+%   I.   Giới thiệu                sections/01_gioi_thieu.tex  Thông (đã có)  \
+%   II.  Phương pháp               sections/02_phuong_phap.tex Thông (đã có)   > khoảng 5.5
+%   III. Phân tích phê bình        sections/03_phe_binh.tex    Thông (đã có)  /
+%   IV.  Thực nghiệm tái hiện      sections/04_thuc_nghiem.tex Khoa           5-7
+%   V-A. Kết quả và khó khăn       sections/05a_ket_qua.tex    Khoa           \ 0.5-1
+%   V-B. Hướng phát triển          sections/05b_huong_mo.tex   Thông          /
+%   Phụ lục                        sections/06_phu_luc.tex     Khoa           không tính trang
+% Đề yêu cầu nội dung chính 10-15 trang, không tính tài liệu tham khảo và phụ lục.
+\documentclass[conference]{IEEEtran}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{tgtermes}          % Times có đủ dấu tiếng Việt
+\else
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\usepackage[vietnamese]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{cite}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepackage[hidelinks]{hyperref}
+
+% Tên tiếng Việt cho các thành phần
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicrequire{\textbf{Đầu vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Đầu ra:}}
+\newtheorem{menhde}{Mệnh đề}
+\addto\captionsvietnamese{\renewcommand{\refname}{Tài liệu tham khảo}\renewcommand{\IEEEkeywordsname}{Từ khóa}}
+
+% Ký hiệu dùng chung
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Lr}{L_r}
+\newcommand{\Lc}{L_c}
+\newcommand{\KL}{\mathrm{KL}}
+
+% ---------- Công cụ soạn thảo ----------
+% \nhaptrue : hiện nhãn người phụ trách và hướng dẫn viết.
+% \nhapfalse: ẩn hết, dùng khi xuất Report.pdf để nộp.
+\newif\ifnhap
+\nhaptrue
+% \phutrach{người}{ghi chú ngắn}
+\newcommand{\phutrach}[2]{\ifnhap\par\noindent
+  \fcolorbox{black!60}{yellow!25}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+  \footnotesize\textbf{Phụ trách: #1.} #2}}\par\smallskip\fi}
+% \huongdan{cần viết gì ở đây}
+\newcommand{\huongdan}[1]{\ifnhap\par{\footnotesize\color{blue!60!black}\textbf{Hướng dẫn:} #1\par}\fi}
+% \dien{chỗ cần điền}: luôn hiện màu đỏ, kể cả khi \nhapfalse, để không nộp sót
+\newcommand{\dien}[1]{\textcolor{red}{[#1]}}
+% \hinh{độ rộng}{đường dẫn}: chèn hình nếu đã có file, chưa có thì vẽ khung giữ chỗ
+\newcommand{\hinh}[2]{\IfFileExists{#2}{\includegraphics[width=#1]{#2}}{%
+  \fbox{\parbox[c][3cm][c]{\dimexpr#1-2\fboxsep-2\fboxrule}{\centering\footnotesize
+  \textcolor{red}{Chưa có hình}\\ \nolinkurl{#2}}}}}
+
+\begin{document}
+
+\title{Tái hiện IDEC: Phân cụm nhúng sâu cải tiến\\ với bảo toàn cấu trúc cục bộ}
+
+\author{%
+\IEEEauthorblockN{\dien{Họ tên của Thông}}
+\IEEEauthorblockA{MSSV: \dien{MSSV}\\ Môn Khai thác dữ liệu và ứng dụng}
+\and
+\IEEEauthorblockN{\dien{Họ tên của Khoa}}
+\IEEEauthorblockA{MSSV: \dien{MSSV}\\ Môn Khai thác dữ liệu và ứng dụng}}
+
+\maketitle
+
+\input{sections/00_tom_tat}            % Thông
+
+% ---------- PHẦN A: Thông ----------
+\input{sections/01_gioi_thieu}
+\input{sections/02_phuong_phap}
+\input{sections/03_phe_binh}
+
+% ---------- PHẦN B: Khoa ----------
+\input{sections/04_thuc_nghiem}
+
+% ---------- KẾT LUẬN: cả hai ----------
+\section{Kết luận}
+\label{sec:ketluan}
+\input{sections/05a_ket_qua}           % Khoa
+\input{sections/05b_huong_mo}          % Thông
+
+\begin{thebibliography}{00}
+\bibitem{idec} X. Guo, L. Gao, X. Liu, and J. Yin, ``Improved deep embedded clustering with local structure preservation,'' in \emph{Proc. IJCAI}, 2017, pp. 1753--1759.
+\bibitem{dec} J. Xie, R. Girshick, and A. Farhadi, ``Unsupervised deep embedding for clustering analysis,'' in \emph{Proc. ICML}, 2016.
+\bibitem{jule} J. Yang, D. Parikh, and D. Batra, ``Joint unsupervised learning of deep representations and image clusters,'' in \emph{Proc. CVPR}, 2016, pp. 5147--5156.
+\bibitem{tian} F. Tian, B. Gao, Q. Cui, E. Chen, and T.-Y. Liu, ``Learning deep representations for graph clustering,'' in \emph{Proc. AAAI}, 2014, pp. 1293--1299.
+\bibitem{peng} X. Peng, S. Xiao, J. Feng, W.-Y. Yau, and Z. Yi, ``Deep subspace clustering with sparsity prior,'' in \emph{Proc. IJCAI}, 2016.
+\bibitem{dcn} B. Yang, X. Fu, N. D. Sidiropoulos, and M. Hong, ``Towards K-means-friendly spaces: Simultaneous deep learning and clustering,'' in \emph{Proc. ICML}, 2017 (bản thảo arXiv:1610.04794, 10/2016).
+\bibitem{tsne} L. van der Maaten and G. Hinton, ``Visualizing data using t-SNE,'' \emph{J. Mach. Learn. Res.}, vol. 9, pp. 2579--2605, 2008.
+\bibitem{spectral} U. von Luxburg, ``A tutorial on spectral clustering,'' \emph{Stat. Comput.}, vol. 17, no. 4, pp. 395--416, 2007.
+\bibitem{adec} N. Mrabah, M. Bouguessa, and R. Ksantini, ``Adversarial deep embedded clustering: On a better trade-off between feature randomness and feature drift,'' \emph{arXiv:1909.11832}, 2019.
+\bibitem{cc} Y. Li, P. Hu, Z. Liu, D. Peng, J. T. Zhou, and X. Peng, ``Contrastive clustering,'' in \emph{Proc. AAAI}, vol. 35, no. 10, 2021, pp. 8547--8555.
+\bibitem{deepdpm} M. Ronen, S. E. Finder, and O. Freifeld, ``DeepDPM: Deep clustering with an unknown number of clusters,'' in \emph{Proc. CVPR}, 2022.
+% Tài liệu cho phần thực nghiệm
+\bibitem{mnist} Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, ``Gradient-based learning applied to document recognition,'' \emph{Proc. IEEE}, vol. 86, no. 11, pp. 2278--2324, 1998.
+\bibitem{usps} J. J. Hull, ``A database for handwritten text recognition research,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 16, no. 5, pp. 550--554, 1994.
+\bibitem{rcv1} D. D. Lewis, Y. Yang, T. G. Rose, and F. Li, ``RCV1: A new benchmark collection for text categorization research,'' \emph{J. Mach. Learn. Res.}, vol. 5, pp. 361--397, 2004.
+\bibitem{fashion} H. Xiao, K. Rasul, and R. Vollgraf, ``Fashion-MNIST: A novel image dataset for benchmarking machine learning algorithms,'' \emph{arXiv:1708.07747}, 2017.
+\bibitem{hungarian} H. W. Kuhn, ``The Hungarian method for the assignment problem,'' \emph{Nav. Res. Logist. Q.}, vol. 2, no. 1--2, pp. 83--97, 1955.
+\bibitem{ari} L. Hubert and P. Arabie, ``Comparing partitions,'' \emph{J. Classif.}, vol. 2, pp. 193--218, 1985.
+\end{thebibliography}
+
+\input{sections/06_phu_luc}            % Khoa
+
+\end{document}

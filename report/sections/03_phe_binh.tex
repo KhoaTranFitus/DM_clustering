@@ -1,0 +1,97 @@
+\section{Phân tích phê bình}
+\label{sec:phebinh}
+\phutrach{Thông}{Đã viết xong. Đề chấm 15\%.}
+
+Các con số trong mục này lấy từ Bảng 2 của bài báo, trừ khi ghi nguồn khác; các giá trị có dấu $\approx$ do nhóm đọc từ đồ thị nên chỉ gần đúng. Bảng~\ref{tab:dongop} tách phần cải thiện của từng loss: cột ``thêm $\Lc$'' là hiệu DEC trừ AE+k-means, cột ``thêm $\Lr$'' là hiệu IDEC trừ DEC.
+
+\begin{table}[t]
+\caption{Mức cải thiện (điểm phần trăm) khi thêm từng loss, nhóm tính từ số liệu của bài báo}
+\label{tab:dongop}
+\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{ACC} & \multicolumn{2}{c}{NMI} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Tập dữ liệu & thêm $\Lc$ & thêm $\Lr$ & thêm $\Lc$ & thêm $\Lr$ \\
+\midrule
+MNIST & 4.73 & 1.51 & 8.99 & 3.00 \\
+USPS & 4.77 & 1.97 & 9.09 & 3.17 \\
+REUTERS-10K & 3.16 & 1.96 & 9.97 & 0.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Điểm mạnh}
+
+\textbf{1) Thay đổi tối thiểu, đúng chỗ.} IDEC không thêm mạng mới hay thủ tục mới; nó giữ lại decoder vốn đã có sẵn sau pretrain và thêm đúng một siêu tham số. Nhờ DEC và AE+k-means là hai trường hợp giới hạn của cùng một công thức, việc so sánh cho biết trực tiếp vai trò của từng số hạng. Mệnh đề~\ref{md:tach} cho thấy lựa chọn này có cơ sở: $\Lr$ nhỏ thực sự ngăn các mẫu khác nhau bị dồn làm một.
+
+\textbf{2) Cải thiện nhất quán trên dữ liệu khác loại.} IDEC cao hơn DEC ở cả ba tập và cả hai độ đo, trên cả ảnh lẫn văn bản, với cùng kiến trúc và cùng $\gamma=0.1$. Mức tăng ACC khá đều, từ 1.51 đến 1.97 điểm.
+
+\textbf{3) Có kiểm tra các cách giải thích khác.} Người đọc có thể nghi ngờ rằng IDEC tốt hơn chỉ vì AE được huấn luyện thêm. Các tác giả đã thử đặt $\gamma=0$ với nhiều optimizer và không thấy độ chính xác tăng. Họ cũng cho thấy IDEC có $\Lc$ \emph{cao hơn} DEC (ở cuối huấn luyện $\approx0.15$ so với $\approx0.03$, Hình 2 của bài báo) nhưng độ chính xác cũng cao hơn. Quan sát này rất có giá trị: nó chứng tỏ tối thiểu hóa $\Lc$ triệt để không đồng nghĩa với phân cụm tốt, phù hợp với Mệnh đề~\ref{md:tamthuong}. Ngoài ra, Hình 4 của bài báo so sánh hai phương pháp với cùng optimizer SGD, nên loại bỏ được nghi ngờ rằng IDEC thắng chỉ nhờ dùng Adam trên MNIST.
+
+\textbf{4) Mở rộng được theo số mẫu.} Chi phí tuyến tính theo $n$ và huấn luyện bằng mini-batch (Mục~\ref{sec:dophuctap}) giúp phương pháp chạy được trên toàn bộ 70\,000 ảnh MNIST, quy mô mà phân cụm phổ dạng chuẩn gặp khó khăn về bộ nhớ.
+
+\subsection{Hạn chế và điểm yếu}
+\label{sec:hanche}
+
+\textbf{1) Bằng chứng chưa đủ cho kết luận ``vượt trội với khoảng cách lớn''.} Theo Bảng~\ref{tab:dongop}, phần lớn cải thiện đến từ $\Lc$, tức là từ DEC; $\Lr$ chỉ đóng góp 1.51--1.97 điểm ACC, và gần như không cải thiện NMI trên REUTERS-10K (0.05 điểm). Bài báo không báo cáo độ lệch chuẩn hay số lần chạy của các mô hình sâu. Điều này quan trọng vì chính DEC trên MNIST đã có nhiều con số khác nhau: 84.30\% trong bài gốc \cite{dec}, 84\% trong \cite{dcn} và 86.55\% trong bài này. Độ chênh 2.25 điểm giữa các lần báo cáo của \emph{cùng một phương pháp} lớn hơn 1.51 điểm mà IDEC hơn DEC.
+
+Hình 4 của bài báo còn cho thấy ưu thế này phụ thuộc vào learning rate. Ở $\lambda=0.1$, IDEC đạt $\approx88.1\%$, hơn hẳn mức tốt nhất của DEC ($\approx86.6\%$ tại $\lambda=0.01$). Nhưng nếu cả hai cùng dùng $\lambda=0.01$ thì IDEC chỉ hơn $\approx0.4$ điểm ở $\gamma$ tốt nhất, và với chính giá trị được khuyến nghị $\gamma=0.1$ thì lại \emph{thấp hơn} DEC ($\approx85.8\%$).
+
+\textbf{2) Chọn siêu tham số mâu thuẫn với bối cảnh không giám sát.} $\gamma=0.1$ được chọn bằng grid search trên bảy giá trị, nhưng bài báo không nói tiêu chí chọn. Nếu tiêu chí là ACC thì nhãn thật đã gián tiếp tham gia vào việc chọn mô hình. Chu kỳ $T$ (140, 30, 3) và optimizer cũng khác nhau giữa các tập mà không có quy tắc kèm theo. Ngược lại, bài DEC chủ động tránh tinh chỉnh theo từng tập vì lý do này \cite{dec}.
+
+Đáng chú ý hơn, $\gamma=0.1$ không phải là một hằng số phổ quát. Đọc đỉnh của từng đường cong ACC trong Hình 4 của bài báo, nhóm thấy $\gamma$ tốt nhất là $\approx0.1$--$0.2$ khi $\lambda=0.1$, $\approx0.5$ khi $\lambda=0.01$ và $\approx10$--$20$ khi $\lambda=0.001$. Tích $\gamma\lambda$ trong cả ba trường hợp đều nằm quanh $10^{-2}$ ($0.005$ đến $0.02$), dù $\lambda$ thay đổi 100 lần. Điều này hợp lý: theo \eqref{eq:uptheta}, $\gamma\lambda$ chính là bước đi thực tế của tín hiệu phân cụm. Vì vậy khuyến nghị hữu ích cho người dùng nên nói về $\gamma\lambda$ chứ không phải riêng $\gamma$. Đây là suy luận từ một tập dữ liệu và cần được kiểm chứng thêm.
+
+\textbf{3) Vấn đề điểm biên chỉ được giảm nhẹ.} Bài báo thừa nhận IDEC chưa giải quyết được việc số 4 và số 9 lẫn nhau. Theo \eqref{eq:luc}, nguyên nhân nằm ở chính $P$: tại ranh giới, tín hiệu phân cụm bằng 0, còn điểm bị gán sai nhưng khá tự tin thì bị kéo mạnh về phía sai. $\Lr$ làm chậm quá trình này nhưng không hề chứa thông tin về việc điểm đó \emph{nên} thuộc cụm nào. Nói cách khác, IDEC sửa hậu quả (không gian méo) mà chưa chạm tới nguyên nhân (nhãn tự sinh không đáng tin). Nghiên cứu sau này \cite{adec} gọi vấn đề nhãn giả không đáng tin là \emph{feature randomness}, và chỉ ra rằng sự đánh đổi giữa hai loss còn có thể sinh ra \emph{feature drift}, do mục tiêu tái tạo và mục tiêu phân cụm cạnh tranh nhau.
+
+\textbf{4) ``Bảo toàn cấu trúc cục bộ'' được khẳng định nhưng không được đo.} Bằng chứng trực tiếp duy nhất là hình t-SNE của 1000 điểm, mà bản thân t-SNE cũng làm biến dạng khoảng cách. Không có độ đo nào kiểm tra xem láng giềng của một điểm trong $x$ có còn là láng giềng trong $z$ hay không. Về lý thuyết, Mệnh đề~\ref{md:tach} cho thấy $\Lr$ chỉ bảo đảm chiều ``xa vẫn xa'', còn cấu trúc cục bộ theo nghĩa thông thường là chiều ``gần vẫn gần''. Theo nhóm, \emph{chống sụp đổ} mô tả đúng vai trò của $\Lr$ hơn là \emph{bảo toàn cấu trúc cục bộ}.
+
+\textbf{5) Mô tả chưa đủ để tái hiện.} Công thức (8) của bài báo là tổng bình phương trên mọi chiều, trong khi lời văn gọi là MSE, vốn thường được cài đặt là trung bình theo số chiều. Hai cách hiểu làm tỉ lệ giữa $\Lr$ và $\gamma\Lc$ lệch nhau $d$ lần, tức 784 lần với MNIST. Người đọc phải tự suy luận từ Hình 2 của bài báo: dữ liệu được chuẩn hóa để $\frac1d\norm{x_i}^2\approx1$, mà $\Lr$ trên đồ thị chỉ khoảng $0.25$--$0.4$, nên $\Lr$ nhiều khả năng đã được chia cho $d$. Chi tiết này quyết định ý nghĩa thực của $\gamma$ nhưng không được nói ra.
+
+Ngoài ra, bài báo chỉ phê bình JULE bằng lời mà không so sánh số liệu, và không nhắc đến DCN \cite{dcn}. DCN cũng kết hợp loss tái tạo với loss phân cụm (dạng k-means), đã có bản thảo từ tháng 10/2016, và cũng lập luận rằng số hạng tái tạo giúp tránh nghiệm tầm thường.
+
+\subsection{Giả định tiềm ẩn}
+
+Bảng~\ref{tab:giadinh} liệt kê các giả định mà bài báo không nói rõ hoặc chỉ nhắc thoáng qua.
+
+\begin{table}[t]
+\caption{Các giả định về dữ liệu và mức độ hợp lý}
+\label{tab:giadinh}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.7cm}@{}}
+\toprule
+Giả định & Có hợp lý trong thực tế không? \\
+\midrule
+Biết trước $K$ & Hiếm khi đúng. Với MNIST ta biết có 10 chữ số, nhưng với phân khúc khách hàng thì $K$ chính là điều cần tìm. \\
+\addlinespace
+Các cụm có kích thước gần nhau & Suy ra từ phép chia cho $f_j$ trong \eqref{eq:p}. Đúng với MNIST; không đúng với REUTERS-10K (lớp lớn nhất chiếm 43\% \cite{dec}) hay bài toán phát hiện bất thường. \\
+\addlinespace
+Cụm có dạng cầu và độ rộng tương tự trong không gian $z$ & Suy ra từ \eqref{eq:q}: $u_{ij}$ chỉ phụ thuộc khoảng cách Euclid, với cùng một thang đo cho mọi cụm. Encoder phi tuyến có thể uốn dữ liệu về dạng này, nhưng không có gì bảo đảm. \\
+\addlinespace
+Khởi tạo k-means phần lớn là đúng & Điều kiện sống còn của tự huấn luyện. Hợp lý khi AE+k-means đã đạt khoảng 70--80\%; đáng ngờ với ảnh tự nhiên phức tạp. \\
+\addlinespace
+Yếu tố giúp dựng lại dữ liệu cũng giúp phân cụm & Đúng khi đối tượng chiếm gần hết ảnh. Với ảnh có nền phức tạp, $\Lr$ buộc $z$ mã hóa cả nền, có thể gây hại cho phân cụm. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Giả định về cân bằng đáng được phân tích thêm. Xét một điểm hoàn toàn lưỡng lự, $q=(0.5,\,0.5)$, giữa một cụm lớn ($f_1=700$) và một cụm nhỏ ($f_2=300$). Công thức \eqref{eq:p} cho $p=(0.3,\,0.7)$: điểm này bị đẩy về cụm nhỏ chỉ vì cụm đó nhỏ. Nếu dữ liệu thật sự mất cân bằng, thao tác này đi ngược với xác suất tiên nghiệm. Thí nghiệm trong \cite{dec} cho thấy độ chính xác của DEC trên MNIST giảm từ 85.41\% xuống 70.10\% khi tỉ lệ giữa lớp nhỏ nhất và lớp lớn nhất giảm từ 0.9 xuống 0.1. AE+k-means cũng giảm tương tự (81.31\% xuống 66.82\%), nên không thể quy toàn bộ mức giảm cho $P$. IDEC dùng nguyên $P$ của DEC nhưng không khảo sát trường hợp này.
+
+\subsection{Hướng phát triển}
+
+\textbf{1) Bảo toàn láng giềng một cách tường minh.} Thay vì trông chờ $\Lr$, có thể thêm số hạng buộc ``gần vẫn gần'':
+\begin{equation}
+L=\Lr+\gamma\Lc+\beta\sum_{i}\sum_{k\in\mathcal N(i)}\norm{z_i-z_k}^2,
+\label{eq:huong1}
+\end{equation}
+với $\mathcal N(i)$ là các láng giềng gần nhất của $x_i$ (tính trên embedding sau pretrain để tránh nhược điểm của khoảng cách pixel) và $\beta>0$ là trọng số. Số hạng này bổ sung đúng chiều còn thiếu trong Mệnh đề~\ref{md:tach}, và đưa thông tin từ láng giềng đến các điểm biên vốn không nhận được tín hiệu từ $\Lc$. Với ảnh, có thể lấy các phiên bản biến đổi của cùng một ảnh (cắt, lật, đổi màu) làm láng giềng như trong phân cụm tương phản \cite{cc}; cách này còn bỏ được giả định rằng mọi chi tiết dựng lại đều quan trọng.
+
+\textbf{2) Nới lỏng giả định cân bằng và giả định biết $K$.} Một thay đổi nhỏ và dễ thử là đưa thêm số mũ $\kappa\in[0,1]$:
+\begin{equation}
+p_{ij}\propto q_{ij}^2/f_j^{\kappa}.
+\label{eq:huong2}
+\end{equation}
+$\kappa=1$ là IDEC, $\kappa=0$ bỏ hoàn toàn ưu tiên cụm nhỏ; khảo sát $\kappa$ trên dữ liệu lệch lớp sẽ đo được cái giá của giả định cân bằng. Để bỏ giả định biết $K$, có thể kết hợp cơ chế tách và gộp cụm trong lúc huấn luyện như DeepDPM \cite{deepdpm}.
+
+\textbf{3) Chọn $\gamma$ không cần nhãn.} Có thể huấn luyện với vài giá trị $\gamma$ và nhiều seed, rồi chọn giá trị cho kết quả ổn định nhất, đo bằng ARI giữa các cặp lần chạy. Một cách khác là cân bằng $\Lr$ và $\Lc$ theo độ lớn gradient của chúng tại encoder, để $\gamma$ không còn phụ thuộc vào số chiều $d$ và thang đo dữ liệu. Cách này nhắm trực tiếp vào hạn chế 2 và 5.

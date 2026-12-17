@@ -1,0 +1,277 @@
+\section{Phương pháp}
+\label{sec:phuongphap}
+\phutrach{Thông}{Đã viết xong. Đề chấm 20\%.}
+
+\subsection{Ký hiệu và phát biểu bài toán}
+
+Bài báo dùng một số ký hiệu với hai nghĩa: $d$ vừa là số chiều đầu vào vừa là số chiều embedding, và tâm cụm được ghi thuộc $\R^d$ dù nằm trong không gian nhúng. Bảng~\ref{tab:kyhieu} là bộ ký hiệu thống nhất mà nhóm dùng trong toàn báo cáo.
+
+\begin{table}[t]
+\caption{Ký hiệu dùng trong báo cáo}
+\label{tab:kyhieu}
+\centering
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.9cm}@{}}
+\toprule
+Ký hiệu & Ý nghĩa \\
+\midrule
+$n,\ K$ & số mẫu; số cụm (biết trước) \\
+$d,\ e$ & số chiều đầu vào; số chiều embedding ($e=10\ll d$) \\
+$x_i\in\R^d$ & mẫu thứ $i$, $i=1,\dots,n$ \\
+$f_\theta,\ g_\phi$ & encoder $\R^d\!\to\!\R^e$; decoder $\R^e\!\to\!\R^d$ \\
+$z_i,\ \hat x_i$ & embedding $f_\theta(x_i)$; bản dựng lại $g_\phi(z_i)$ \\
+$\mu_j\in\R^e$ & tâm cụm $j$, $j=1,\dots,K$, là tham số học được \\
+$q_{ij},\ p_{ij}$ & xác suất mềm mẫu $i$ thuộc cụm $j$; giá trị mục tiêu tương ứng \\
+$f_j$ & kích thước mềm của cụm $j$: $\sum_i q_{ij}$ \\
+$s_i$ & nhãn cụm của mẫu $i$ \\
+$\gamma$ & trọng số của loss phân cụm \\
+$B,\ \lambda$ & kích thước mini-batch; learning rate \\
+$T,\ \delta$ & chu kỳ cập nhật $P$; ngưỡng dừng \\
+$H$ & số nơ-ron của lớp ẩn rộng nhất (bài báo: $D$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Bài toán.} Cho $X=\{x_i\}_{i=1}^n$ và $K$, tìm tham số mạng và tâm cụm
+\begin{equation}
+\min_{\theta,\,\phi,\,\{\mu_j\}}\; L=\Lr(\theta,\phi)+\gamma\,\Lc(\theta,\{\mu_j\}),\qquad \gamma>0,
+\label{eq:muctieu}
+\end{equation}
+rồi gán nhãn
+\begin{equation}
+s_i=\arg\max_{j}\, q_{ij}.
+\label{eq:gannhan}
+\end{equation}
+Trong \eqref{eq:muctieu}, $\Lr$ đo sai số dựng lại dữ liệu và $\Lc$ đo độ lệch giữa phép phân cụm hiện tại với phiên bản ``chắc chắn hơn'' của chính nó; hai số hạng được định nghĩa ở \eqref{eq:lr} và \eqref{eq:lc}. Khi $\gamma=1$ và bỏ $\Lr$, ta thu được DEC; khi $\gamma\to0$, kết quả tiến về AE+k-means.
+
+\subsection{Kiến trúc và pipeline tổng thể}
+
+Hình~\ref{fig:pipeline} tóm tắt luồng dữ liệu. \textbf{Giai đoạn 1} (khởi tạo) pretrain một AE khử nhiễu chỉ với loss tái tạo, sau đó chạy k-means trên embedding để có tâm cụm ban đầu. \textbf{Giai đoạn 2} (phân cụm) đưa mỗi mini-batch dữ liệu sạch qua encoder để có $z$. Từ $z$, dữ liệu đi theo hai nhánh: nhánh decoder dựng lại $\hat x$ và cho $\Lr$; nhánh phân cụm so $z$ với các tâm để có $Q$, rồi so $Q$ với mục tiêu $P$ để có $\Lc$. Gradient của cả hai nhánh gặp nhau tại encoder, nên encoder phải thỏa hiệp giữa ``giữ thông tin'' và ``gom cụm''. Đó là điểm khác biệt cốt lõi so với DEC, nơi nhánh decoder bị cắt bỏ.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]}, font=\footnotesize,
+  hop/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, minimum width=17mm, inner sep=3pt},
+  mang/.style={hop, fill=blue!10}, dl/.style={hop, fill=gray!10},
+  mat/.style={hop, fill=orange!18}, cum/.style={hop, fill=green!12},
+  khung/.style={draw, dashed, rounded corners=4pt, inner sep=7pt}]
+% Giai đoạn 1
+\node[dl]   (x0) at (0,2.75)    {$X$};
+\node[mang] (ae) at (3.0,2.75)  {AE khử nhiễu\\ (chỉ dùng $L_r$)};
+\node[dl]   (z0) at (6.1,2.75)  {$\{z_i\}$};
+\node[cum]  (km) at (9.2,2.75)  {k-means\\ (20 lần)};
+\node[dl]   (kt) at (12.3,2.75) {$\theta,\phi,\{\mu_j\}$, $s$\\ ban đầu};
+\draw[->] (x0)--(ae); \draw[->] (ae)--(z0); \draw[->] (z0)--(km); \draw[->] (km)--(kt);
+% Giai đoạn 2
+\node[dl]   (x)  at (0,0)      {$x_i$ (sạch)};
+\node[mang] (en) at (3.0,0)    {Encoder $f_\theta$\\ $d$-500-500-2000-10};
+\node[dl]   (z)  at (6.1,0)    {$z_i\in\mathbb{R}^{10}$};
+\node[mang] (de) at (9.2,0)    {Decoder $g_\phi$\\ 10-2000-500-500-$d$};
+\node[dl]   (xh) at (12.3,0)   {$\hat x_i$};
+\node[mat]  (lr) at (15.0,0)   {$L_r$};
+\node[cum]  (q)  at (6.1,-2)   {$Q$: so $z_i$ với $\mu_j$\\ (Student's $t$)};
+\node[cum]  (p)  at (9.2,-2)   {$P$: làm sắc $Q$};
+\node[mat]  (lc) at (12.3,-2)  {$L_c=\mathrm{KL}(P\Vert Q)$};
+\node[mat]  (l)  at (15.0,-2)  {$L_r+\gamma L_c$};
+\draw[->] (x)--(en); \draw[->] (en)--(z); \draw[->] (z)--(de); \draw[->] (de)--(xh); \draw[->] (xh)--(lr);
+\draw[->] (z)--(q); \draw[->] (q)--node[above]{\scriptsize mỗi $T$} (p); \draw[->] (p)--(lc);
+\draw[->] (lc)--(l); \draw[->] (lr)--(l);
+\draw[->] (q.south) -- ++(0,-0.35) -| (lc.south);
+% Gradient
+\draw[->, dashed, red!70!black] (l.south) -- ++(0,-0.85) -| node[pos=0.25, below]{lan truyền ngược, cập nhật $\theta,\phi,\{\mu_j\}$} (en.south);
+\coordinate (day) at (6.1,-3.75);
+\begin{scope}[on background layer]
+\node[khung, fit=(x0)(kt)] (k1) {};
+\node[khung, fit=(x)(lr)(l)(q)(day)] (k2) {};
+\end{scope}
+\node[anchor=south west, font=\footnotesize\bfseries] at (k1.north west) {Giai đoạn 1: khởi tạo};
+\node[anchor=south west, font=\footnotesize\bfseries] at (k2.north west) {Giai đoạn 2: phân cụm đồng thời};
+\draw[->, thick] (kt.south) -- node[right]{khởi tạo} (kt.south |- k2.north);
+\end{tikzpicture}
+\caption{Pipeline của IDEC (nhóm tự vẽ). DEC tương ứng với việc bỏ decoder và $L_r$ ở giai đoạn 2. $P$ được giữ cố định giữa hai lần cập nhật nên không có gradient đi qua $P$.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Các thành phần kỹ thuật}
+
+Với mỗi thành phần, nhóm trả lời ba câu hỏi: \emph{làm gì}, \emph{vì sao cần}, và \emph{hoạt động thế nào}.
+
+\subsubsection{Autoencoder và loss tái tạo}
+\emph{Làm gì:} nén $x_i$ thành $z_i$ ngắn hơn nhiều rồi dựng lại. \emph{Vì sao cần:} ở giai đoạn 1, nó cho một embedding đủ tốt để khởi tạo tâm cụm; ở giai đoạn 2, nó ngăn encoder vứt bỏ thông tin về dữ liệu. \emph{Thế nào:}
+\begin{equation}
+\Lr=\sum_{i=1}^{n}\norm{x_i-g_\phi(f_\theta(x_i))}_2^2 .
+\label{eq:lr}
+\end{equation}
+Vì $e\ll d$ (undercomplete), mạng không thể chép nguyên $x$ qua $z$ mà buộc phải giữ những yếu tố quan trọng nhất. Các lớp ẩn dùng ReLU; lớp embedding và lớp đầu ra là tuyến tính, nên $z$ nhận được cả giá trị âm.
+
+Ở giai đoạn 1, AE được huấn luyện ở dạng khử nhiễu: đầu vào là bản bị làm nhiễu $\tilde x_i$ nhưng đích vẫn là $x_i$,
+\begin{equation}
+L_{\text{khử nhiễu}}=\sum_{i=1}^{n}\norm{x_i-g_\phi(f_\theta(\tilde x_i))}_2^2 .
+\label{eq:dae}
+\end{equation}
+Muốn xóa được nhiễu, mạng phải nắm cấu trúc của dữ liệu chứ không chỉ sao chép. Sang giai đoạn 2, nhiễu bị bỏ vì tâm cụm và $Q$ cần được tính trên đúng các điểm sẽ được gán nhãn.
+
+\subsubsection{Phép gán mềm $Q$}
+\emph{Làm gì:} đổi khoảng cách từ $z_i$ đến các tâm thành xác suất. \emph{Vì sao cần:} phép gán cứng của k-means (chọn tâm gần nhất) không khả vi, nên không truyền gradient về encoder được. \emph{Thế nào:} dùng nhân Student's $t$ một bậc tự do như t-SNE \cite{tsne},
+\begin{equation}
+q_{ij}=\frac{u_{ij}}{\sum_{j'=1}^{K}u_{ij'}},\qquad
+u_{ij}=\frac{1}{1+\norm{z_i-\mu_j}^2},
+\label{eq:q}
+\end{equation}
+trong đó $u_{ij}\in(0,1]$ là độ tương đồng chưa chuẩn hóa. So với nhân Gauss, $u_{ij}$ giảm chậm hơn nhiều khi khoảng cách tăng (cỡ nghịch đảo bình phương khoảng cách thay vì hàm mũ), nên điểm ở xa tâm vẫn nhận được tín hiệu học thay vì gần như bằng 0.
+
+\subsubsection{Phân phối mục tiêu $P$}
+\emph{Làm gì:} tạo đáp án mềm từ chính $Q$. \emph{Vì sao cần:} không có nhãn thật để so; nếu lấy $P=Q$ thì loss bằng 0 và mạng không học gì. \emph{Thế nào:}
+\begin{equation}
+p_{ij}=\frac{q_{ij}^2/f_j}{\sum_{j'=1}^{K}q_{ij'}^2/f_{j'}},\qquad f_j=\sum_{i=1}^{n}q_{ij}.
+\label{eq:p}
+\end{equation}
+Bình phương làm giá trị lớn càng nổi bật, tức là \emph{làm sắc} dự đoán. Chia cho $f_j$ để cụm đông không hút hết các điểm.
+
+\emph{Ví dụ.} Cho 4 điểm và 2 cụm với cột thứ nhất của $Q$ là $(0.9,\,0.6,\,0.7,\,0.2)$, suy ra $f=(2.4,\,1.6)$. Cột thứ nhất của $P$ là $(0.982,\,0.600,\,0.784,\,0.040)$. Điểm đầu được đẩy từ $0.9$ lên $0.982$, điểm cuối được đẩy về cụm 2. Riêng điểm thứ hai \emph{không đổi} dù $q=0.6>0.5$, vì phần trội của cụm 1 vừa bị triệt tiêu bởi kích thước lớn hơn của nó ($0.6/2.4=0.4/1.6$). Mệnh đề~\ref{md:lamsac} giải thích chính xác hiện tượng này.
+
+\subsubsection{Loss phân cụm}
+\emph{Làm gì:} kéo $Q$ về phía $P$. \emph{Vì sao cần:} đây là nguồn tín hiệu duy nhất hướng tới phân cụm. \emph{Thế nào:} dùng độ lệch Kullback--Leibler
+\begin{equation}
+\Lc=\KL(P\Vert Q)=\sum_{i=1}^{n}\sum_{j=1}^{K}p_{ij}\log\frac{p_{ij}}{q_{ij}}\;\ge 0 .
+\label{eq:lc}
+\end{equation}
+Xem $P$ là hằng số, gradient theo embedding và tâm cụm là
+\begin{align}
+\frac{\partial \Lc}{\partial z_i}&=2\sum_{j=1}^{K}u_{ij}\,(p_{ij}-q_{ij})\,(z_i-\mu_j), \label{eq:gradz}\\
+\frac{\partial \Lc}{\partial \mu_j}&=2\sum_{i=1}^{n}u_{ij}\,(q_{ij}-p_{ij})\,(z_i-\mu_j). \label{eq:gradmu}
+\end{align}
+
+\emph{Cách suy ra \eqref{eq:gradz}.} Đặt $S_i=\sum_j u_{ij}$, vì $\sum_j p_{ij}=1$ nên
+\begin{equation}
+\Lc=\text{hằng số}-\sum_{i,j}p_{ij}\log u_{ij}+\sum_i\log S_i .
+\label{eq:lctach}
+\end{equation}
+Từ $\partial\log u_{ij}/\partial z_i=-2u_{ij}(z_i-\mu_j)$, số hạng thứ hai cho $2\sum_j p_{ij}u_{ij}(z_i-\mu_j)$ và số hạng thứ ba cho $-2\sum_j q_{ij}u_{ij}(z_i-\mu_j)$. Cộng lại được \eqref{eq:gradz}; \eqref{eq:gradmu} suy ra tương tự.
+
+\emph{Ý nghĩa.} Đi ngược gradient, mỗi tâm tác dụng lên $z_i$ một lực tỉ lệ với $u_{ij}(p_{ij}-q_{ij})$: \emph{hút} nếu $p_{ij}>q_{ij}$ và \emph{đẩy} nếu ngược lại. Hệ số $u_{ij}$ làm yếu lực từ các tâm ở xa.
+
+\subsubsection{Tối ưu đồng thời}
+Với mini-batch gồm $B$ mẫu, quy tắc cập nhật là
+\begin{align}
+\mu_j&\leftarrow\mu_j-\frac{\lambda}{B}\sum_{i=1}^{B}\gamma\,\frac{\partial\Lc^{(i)}}{\partial\mu_j}, \label{eq:upmu}\\
+\phi&\leftarrow\phi-\frac{\lambda}{B}\sum_{i=1}^{B}\frac{\partial\Lr^{(i)}}{\partial\phi}, \label{eq:upphi}\\
+\theta&\leftarrow\theta-\frac{\lambda}{B}\sum_{i=1}^{B}\Bigl(\frac{\partial\Lr^{(i)}}{\partial\theta}+\gamma\frac{\partial\Lc^{(i)}}{\partial\theta}\Bigr), \label{eq:uptheta}
+\end{align}
+với $L^{(i)}$ là phần loss của mẫu $i$. Chỉ encoder nhận gradient từ cả hai phía. Công thức (11) trong bài báo không ghi $\gamma$ ở bước cập nhật tâm cụm; nhóm ghi $\gamma$ trong \eqref{eq:upmu} vì đó là đạo hàm đúng của \eqref{eq:muctieu} và cũng là điều mà đạo hàm tự động của PyTorch thực hiện.
+
+$P$ chỉ được tính lại sau mỗi $T$ vòng lặp và trên \emph{toàn bộ} dữ liệu. Nếu cập nhật ở mọi vòng, mô hình sẽ đuổi theo một đích liên tục di chuyển; nếu chỉ dùng một mini-batch, $f_j$ bị ước lượng rất nhiễu. Huấn luyện dừng khi tỉ lệ điểm đổi nhãn giữa hai lần cập nhật nhỏ hơn $\delta=0.1\%$. Quy trình đầy đủ nằm ở Thuật toán~\ref{alg:idec}.
+
+\begin{algorithm}[t]
+\caption{IDEC (nhóm diễn đạt lại)}
+\label{alg:idec}
+\begin{algorithmic}[1]
+\Require $X$, $K$, $\gamma$, $T$, $\delta$, $B$, số vòng tối đa $M$
+\Ensure $\theta,\phi,\{\mu_j\}$ và nhãn cụm $s$
+\State Pretrain AE khử nhiễu, được $\theta,\phi$
+\State Chạy k-means trên $\{f_\theta(x_i)\}$, được $\{\mu_j\}$ và $s$
+\For{$t=0,1,\dots,M-1$}
+  \If{$t \bmod T=0$}
+    \State Tính $Q$ trên toàn bộ $X$ theo \eqref{eq:q}
+    \State Tính $P$ theo \eqref{eq:p}
+    \State $s'\gets s$; tính lại $s$ theo \eqref{eq:gannhan}
+    \If{$t>0$ và tỉ lệ $s_i\ne s'_i$ nhỏ hơn $\delta$}
+      \State \textbf{dừng}
+    \EndIf
+  \EndIf
+  \State Lấy mini-batch kế tiếp cùng các dòng tương ứng của $P$
+  \State Cập nhật $\{\mu_j\},\phi,\theta$ theo \eqref{eq:upmu}--\eqref{eq:uptheta}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Tính chất lý thuyết}
+\label{sec:lythuyet}
+
+Bài báo không có bổ đề hay định lý. Để hiểu phương pháp sâu hơn mức trực giác, nhóm tự phát biểu và chứng minh ba tính chất sau. Các công thức \eqref{eq:gradz}, \eqref{eq:gradmu} và ba mệnh đề được kiểm tra bằng số trong \texttt{report/check\_formulas.py}.
+
+\begin{menhde}[Khi nào $P$ làm sắc $Q$]
+\label{md:lamsac}
+Đặt $r_{ij}=q_{ij}/f_j$ và $\bar r_i=\sum_j q_{ij}r_{ij}$. Khi đó $p_{ij}=q_{ij}\,r_{ij}/\bar r_i$. Do đó $p_{ij}>q_{ij}$ khi và chỉ khi $r_{ij}>\bar r_i$.
+\end{menhde}
+\emph{Chứng minh.} Thay $q_{ij}^2/f_j=q_{ij}r_{ij}$ vào \eqref{eq:p}; mẫu số chính là $\bar r_i$. \hfill$\square$
+
+\emph{Ý nghĩa.} Một cụm được tăng xác suất khi độ tự tin \emph{tương đối so với kích thước cụm} cao hơn mức trung bình của điểm đó. Hệ quả quan trọng với điểm ở ranh giới: xét $K=2$, $f_1=f_2$, $q=q_{i1}$, ta có
+\begin{equation}
+p-q=\frac{q(1-q)(2q-1)}{q^2+(1-q)^2}.
+\label{eq:luc}
+\end{equation}
+Đại lượng này bằng 0 tại $q=0.5$ và lớn nhất tại $q\approx0.74$ (Hình~\ref{fig:lamsac}). Như vậy $\Lc$ gần như \emph{không tác động lên điểm nằm giữa hai cụm}, đúng những điểm cần được giúp nhất. Điều này giải thích bằng công thức nhận xét của bài báo rằng DEC không bảo đảm kéo được các điểm sát biên về đúng cụm.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=\columnwidth, height=5.4cm, xmin=0, xmax=1, ymin=-0.25, ymax=1.05,
+  xlabel={$q$ (xác suất hiện tại của cụm 1)}, axis lines=left, samples=121, domain=0:1,
+  tick label style={font=\scriptsize}, label style={font=\footnotesize},
+  legend style={font=\scriptsize, at={(0.03,0.97)}, anchor=north west, draw=none, fill=none},
+  legend cell align=left]
+\addplot[thick, blue] {x^2/(x^2+(1-x)^2)}; \addlegendentry{$p$ (mục tiêu)}
+\addplot[densely dotted, thick, gray] {x}; \addlegendentry{$p=q$ (không đổi)}
+\addplot[thick, dashed, red!80!black] {x*(1-x)*(2*x-1)/(x^2+(1-x)^2)}; \addlegendentry{$p-q$ (tín hiệu kéo)}
+\addplot[only marks, mark=*, mark size=1.6pt, red!80!black, forget plot] coordinates {(0.5,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Tác dụng làm sắc của $P$ với $K=2$ và hai cụm cùng kích thước. Tín hiệu kéo bằng 0 tại điểm ranh giới $q=0.5$ (chấm đỏ).}
+\label{fig:lamsac}
+\end{figure}
+
+\begin{menhde}[$\Lr$ ngăn các điểm khác nhau bị gộp làm một]
+\label{md:tach}
+Giả sử $g_\phi$ là $\Lambda$-Lipschitz và đặt $\varepsilon_i=\norm{x_i-g_\phi(z_i)}$. Khi đó với mọi $i,k$:
+\begin{equation}
+\norm{z_i-z_k}\;\ge\;\frac{\norm{x_i-x_k}-\varepsilon_i-\varepsilon_k}{\Lambda}.
+\label{eq:lipschitz}
+\end{equation}
+\end{menhde}
+\emph{Chứng minh.} Theo bất đẳng thức tam giác, $\norm{x_i-x_k}\le\varepsilon_i+\norm{g_\phi(z_i)-g_\phi(z_k)}+\varepsilon_k\le\varepsilon_i+\varepsilon_k+\Lambda\norm{z_i-z_k}$. \hfill$\square$
+
+\emph{Ý nghĩa.} Mạng ReLU với trọng số hữu hạn luôn Lipschitz, nên giả thiết luôn thỏa, dù cận sẽ yếu nếu $\Lambda$ lớn. Nếu dựng lại tốt ($\varepsilon$ nhỏ) thì hai mẫu khác xa nhau không thể bị dồn vào cùng một chỗ. Đây là lý do cụ thể khiến $\Lr$ chống được kiểu biến dạng của DEC. Tuy nhiên bất đẳng thức chỉ có \emph{một chiều}: nó không nói rằng hai mẫu gần nhau trong $x$ sẽ gần nhau trong $z$. Nhóm quay lại điểm này ở Mục~\ref{sec:hanche}.
+
+\begin{menhde}[Nghiệm tầm thường]
+\label{md:tamthuong}
+Nếu mọi tâm cụm trùng nhau thì $\Lc=0$ với mọi encoder. Do đó, nếu $(\theta^*,\phi^*)$ là một cực tiểu toàn cục của $\Lr$ thì $(\theta^*,\phi^*)$ cùng với $\mu_1=\dots=\mu_K$ là một cực tiểu toàn cục của \eqref{eq:muctieu}.
+\end{menhde}
+\emph{Chứng minh.} Các tâm trùng nhau thì $u_{ij}$ không phụ thuộc $j$, nên $q_{ij}=1/K$, $f_j=n/K$ và $p_{ij}=1/K=q_{ij}$, suy ra $\Lc=0$. Vì $\Lc\ge0$ nên $L\ge\min\Lr$, và cấu hình trên đạt đúng cận này. \hfill$\square$
+
+\emph{Ý nghĩa.} Nghiệm tốt nhất theo nghĩa của hàm mục tiêu lại có thể là một phép phân cụm vô dụng. IDEC hoạt động được là nhờ xuất phát từ khởi tạo k-means tốt và đi những bước nhỏ tới một nghiệm \emph{địa phương} có ích, chứ không phải nhờ bản thân hàm mục tiêu. Đây cũng là lý do nhóm chọn cách khởi tạo tâm cụm làm đối tượng của ablation tự thiết kế.
+
+\subsection{Độ phức tạp}
+\label{sec:dophuctap}
+
+\emph{Thời gian.} Một lượt tiến hoặc lùi qua mạng tốn $O(W)$ mỗi mẫu, với $W$ là số trọng số; $W$ có bậc $O(H^2)$ khi $d$ không vượt quá $H$. Tính $Q$ tốn $O(Ke)$ mỗi mẫu. Vậy một epoch tốn $O(nH^2+nKe)$, và vì thường $K\le e\le H$ nên rút gọn còn $O(nH^2)$, khớp với kết luận của bài báo. Điểm đáng chú ý là chi phí \emph{tuyến tính theo $n$}.
+
+Công thức trên che mất chi phí cập nhật $P$. Mỗi $T$ vòng phải chạy encoder trên toàn bộ $n$ mẫu, nên với $I$ vòng lặp, tổng số lượt mẫu đi qua encoder là
+\begin{equation}
+\underbrace{I\,B}_{\text{huấn luyện}}+\underbrace{\tfrac{I}{T}\,n}_{\text{cập nhật }P}
+= I\,B\Bigl(1+\frac{n}{T\,B}\Bigr).
+\label{eq:chiphi}
+\end{equation}
+Với các giá trị $T$ của bài báo và $B=256$, tỉ số $n/(TB)$ là $1.95$ cho MNIST, $1.21$ cho USPS và $13.0$ cho REUTERS-10K. Nói cách khác, trên REUTERS-10K phần lớn số lượt tiến là để cập nhật $P$ chứ không phải để học.
+
+\emph{Không gian.} Cần $O(W)$ cho mạng (gấp đôi DEC vì giữ decoder), $O(nK)$ cho $P$ và $O(nd)$ cho dữ liệu. Với MNIST, AE có khoảng 3.33 triệu tham số và $P$ chỉ gồm $70\,000\times10$ số. Bảng~\ref{tab:dophuctap} so sánh với các phương pháp khác.
+
+\begin{table}[t]
+\caption{So sánh độ phức tạp ($I_k$: số vòng lặp của k-means; dòng ``Phổ'' xét dạng chuẩn với đồ thị đầy đủ)}
+\label{tab:dophuctap}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Phương pháp & Thời gian & Bộ nhớ thêm \\
+\midrule
+k-means & $O(nKd\,I_k)$ & $O(n+Kd)$ \\
+Phổ \cite{spectral} & $O(n^2d)$ + trị riêng, đến $O(n^3)$ & $O(n^2)$ \\
+AE+k-means & $O(nH^2)$/epoch $+\,O(nKe\,I_k)$ & $O(W+ne)$ \\
+DEC & $O(nH^2+nKe)$/epoch & $O(W+nK)$ \\
+IDEC & $O(nH^2+nKe)$/epoch & $O(W+nK)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+IDEC và DEC cùng bậc, nhưng trong thực tế IDEC đắt hơn vì hai lý do: mỗi bước phải chạy thêm decoder, và cần nhiều bước hơn. Theo Hình 2 của bài báo, trên MNIST DEC dừng sau gần 8\,000 vòng lặp còn IDEC vẫn chạy đến 20\,000. So với phân cụm phổ, khác biệt mang tính quyết định: ma trận tương đồng đầy đủ của 70\,000 mẫu ở độ chính xác 32 bit cần khoảng 19.6 GB.

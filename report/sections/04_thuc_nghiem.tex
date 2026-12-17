@@ -1,0 +1,294 @@
+% Phụ trách: Khoa. Số liệu lấy từ results/*.csv, hình lấy từ results/figures/.
+\section{Thực nghiệm tái hiện}
+\label{sec:thucnghiem}
+\phutrach{Khoa}{Dự kiến 5--7 trang. Đề chấm 50\%: kết quả chính 20\%, sai lệch và ablation 15\%, dữ liệu mới 15\%.}
+
+% ======================================================================
+\subsection{Phạm vi và thiết lập}
+\label{sec:thietlap}
+
+\huongdan{Nêu phạm vi đã chọn theo đề (\emph{đầy đủ} hoặc \emph{cốt lõi}) và liệt kê thực nghiệm nào của bài báo được tái hiện, thực nghiệm nào không và vì sao. Nói rõ nhóm tự cài đặt từ mô tả trong bài, mã gốc chỉ dùng để đối chiếu.}
+
+\dien{Phạm vi tái hiện và danh sách thực nghiệm.}
+
+\subsubsection{Dữ liệu}
+Bảng~\ref{tab:dulieu} tóm tắt các tập dữ liệu. \dien{Nguồn tải, cách chuẩn hóa từng tập, cách dựng lại REUTERS-10K và điểm khác so với bài báo.}
+
+\begin{table}[t]
+\caption{Các tập dữ liệu dùng trong thực nghiệm}
+\label{tab:dulieu}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Tập & $n$ & $d$ & $K$ & Có trong bài báo \\
+\midrule
+MNIST \cite{mnist} & 70\,000 & 784 & 10 & Có \\
+USPS \cite{usps} & 9\,298 & 256 & 10 & Có \\
+REUTERS-10K \cite{rcv1} & 10\,000 & 2\,000 & 4 & Có \\
+Fashion-MNIST \cite{fashion} & 70\,000 & 784 & 10 & Không (tập mới) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Cấu hình huấn luyện}
+Bảng~\ref{tab:sieuthamso} đối chiếu siêu tham số của bài báo với cài đặt của nhóm. \dien{Các phương pháp so sánh: k-means, AE+k-means, DEC, IDEC và cấu hình riêng của từng phương pháp.} \dien{Phần cứng, phiên bản Python và PyTorch, danh sách seed, thời gian chạy.}
+
+\huongdan{Điền Bảng~\ref{tab:sieuthamso} theo \texttt{src/utils.py}. Giá trị nào bài báo không nêu thì ghi ``không nêu'', đây là dẫn chứng cho phần phân tích sai lệch.}
+
+\begin{table}[t]
+\caption{Siêu tham số của bài báo và của nhóm}
+\label{tab:sieuthamso}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\toprule
+Siêu tham số & Bài báo & Nhóm \\
+\midrule
+Kiến trúc encoder & \dien{--} & \dien{--} \\
+Cách pretrain AE & \dien{--} & \dien{--} \\
+Optimizer, $\lambda$ của IDEC & \dien{--} & \dien{--} \\
+Optimizer, $\lambda$ của DEC & \dien{--} & \dien{--} \\
+$\gamma$ & \dien{--} & \dien{--} \\
+$B$, $\delta$ & \dien{--} & \dien{--} \\
+$T$ (từng tập) & \dien{--} & \dien{--} \\
+Chuẩn hóa dữ liệu & \dien{--} & \dien{--} \\
+Số seed & \dien{--} & \dien{--} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Độ đo}
+Gọi $c_i$ là nhãn thật và $s_i$ là nhãn cụm của mẫu $i$. Nhóm dùng ba độ đo có nhãn, giá trị càng lớn càng tốt. \emph{ACC} là tỉ lệ mẫu đúng dưới cách ghép cụm với lớp tốt nhất:
+\begin{equation}
+\mathrm{ACC}=\max_{m}\frac1n\sum_{i=1}^{n}\mathbf 1\{c_i=m(s_i)\},
+\label{eq:acc}
+\end{equation}
+trong đó $m$ chạy trên mọi phép ghép một-một giữa cụm và lớp, tìm bằng thuật toán Hungarian \cite{hungarian}, còn $\mathbf 1\{\cdot\}$ bằng 1 khi điều kiện đúng và bằng 0 khi sai. \emph{NMI} đo lượng thông tin chung giữa hai cách chia nhóm:
+\begin{equation}
+\mathrm{NMI}=\frac{2\,\mathcal I(c;s)}{\mathcal H(c)+\mathcal H(s)},
+\label{eq:nmi}
+\end{equation}
+với $\mathcal I$ là thông tin tương hỗ và $\mathcal H$ là entropy. \emph{ARI} \cite{ari} dựa trên số cặp mẫu được xếp giống nhau ở cả hai cách chia, có hiệu chỉnh phần trùng ngẫu nhiên:
+\begin{equation}
+\mathrm{ARI}=\frac{R-\mathbb E[R]}{R_{\max}-\mathbb E[R]},\qquad R=\sum_{a,b}\binom{n_{ab}}{2},
+\label{eq:ari}
+\end{equation}
+với $n_{ab}$ là số mẫu thuộc lớp $a$ và cụm $b$, $R_{\max}$ là trung bình cộng của $\sum_a\binom{n_{a\cdot}}{2}$ và $\sum_b\binom{n_{\cdot b}}{2}$ ($n_{a\cdot}$ và $n_{\cdot b}$ là kích thước của lớp $a$ và cụm $b$), còn $\mathbb E[R]$ là giá trị kỳ vọng khi gán ngẫu nhiên với kích thước nhóm giữ nguyên. Độ lệch tương đối so với bài báo là
+\begin{equation}
+\Delta=\frac{v_{\text{nhóm}}-v_{\text{bài báo}}}{v_{\text{bài báo}}}\times100\%,
+\label{eq:dolech}
+\end{equation}
+với $v$ là giá trị của độ đo đang xét.
+
+% ======================================================================
+\subsection{Kết quả chính so với bài báo}
+\label{sec:ketquachinh}
+
+\huongdan{Điền Bảng~\ref{tab:ketquachinh} từ \texttt{results/main\_summary.csv} (đổi sang phần trăm, ghi trung bình $\pm$ độ lệch chuẩn). Cột ``Bài báo'' đã điền sẵn theo Bảng 2 của bài. Sau bảng, trả lời: (1) thứ tự các phương pháp có giống bài báo không; (2) $|\Delta|$ lớn nhất nằm ở đâu; (3) chênh lệch IDEC và DEC có lớn hơn độ lệch chuẩn giữa các seed không.}
+
+Bảng~\ref{tab:ketquachinh} so sánh số liệu của bài báo với kết quả của nhóm.
+
+\begin{table*}[t]
+\caption{Kết quả tái hiện (\%), trung bình $\pm$ độ lệch chuẩn qua \dien{số} seed. $\Delta$ tính theo \eqref{eq:dolech}; ``--'': bài báo không báo cáo}
+\label{tab:ketquachinh}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{ACC} & \multicolumn{3}{c}{NMI} & ARI \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-9}
+Tập & Phương pháp & Bài báo & Nhóm & $\Delta$ (\%) & Bài báo & Nhóm & $\Delta$ (\%) & Nhóm \\
+\midrule
+\multirow{4}{*}{MNIST}
+ & k-means    & 53.24 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
+ & AE+k-means & 81.82 & \dien{.} & \dien{.} & 74.73 & \dien{.} & \dien{.} & \dien{.} \\
+ & DEC        & 86.55 & \dien{.} & \dien{.} & 83.72 & \dien{.} & \dien{.} & \dien{.} \\
+ & IDEC       & 88.06 & \dien{.} & \dien{.} & 86.72 & \dien{.} & \dien{.} & \dien{.} \\
+\midrule
+\multirow{4}{*}{USPS}
+ & k-means    & 66.82 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
+ & AE+k-means & 69.31 & \dien{.} & \dien{.} & 66.20 & \dien{.} & \dien{.} & \dien{.} \\
+ & DEC        & 74.08 & \dien{.} & \dien{.} & 75.29 & \dien{.} & \dien{.} & \dien{.} \\
+ & IDEC       & 76.05 & \dien{.} & \dien{.} & 78.46 & \dien{.} & \dien{.} & \dien{.} \\
+\midrule
+\multirow{4}{*}{REUTERS-10K}
+ & k-means    & 51.62 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
+ & AE+k-means & 70.52 & \dien{.} & \dien{.} & 39.79 & \dien{.} & \dien{.} & \dien{.} \\
+ & DEC        & 73.68 & \dien{.} & \dien{.} & 49.76 & \dien{.} & \dien{.} & \dien{.} \\
+ & IDEC       & 75.64 & \dien{.} & \dien{.} & 49.81 & \dien{.} & \dien{.} & \dien{.} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\dien{Nhận xét theo ba câu hỏi ở phần hướng dẫn.}
+
+\huongdan{Hình~\ref{fig:tsne}: nói rõ cụm nào bị trộn, có đúng cặp 4 và 9 như bài báo mô tả không. Màu ở hai khung không tương ứng nhau vì số hiệu cụm là tùy ý.}
+
+Hình~\ref{fig:tsne} trực quan hóa embedding của IDEC bằng t-SNE \cite{tsne}. \dien{Nhận xét.}
+
+\begin{figure}[t]
+\centering
+\hinh{\linewidth}{../results/figures/mnist_tsne_seed0.png}
+\caption{Embedding của IDEC trên MNIST (seed 0), chiếu bằng t-SNE. Trái: tô màu theo nhãn thật. Phải: tô màu theo cụm.}
+\label{fig:tsne}
+\end{figure}
+
+% ======================================================================
+\subsection{Phân tích sai lệch}
+\label{sec:sailech}
+
+\huongdan{Đề yêu cầu xét siêu tham số không được nêu rõ, phiên bản thư viện và khởi tạo ngẫu nhiên. Mỗi nguyên nhân cần một dẫn chứng (số liệu, seed, ablation). Nguyên nhân chưa kiểm chứng được thì ghi là giả thuyết.}
+
+Bảng~\ref{tab:nguyennhan} liệt kê các nguyên nhân khả dĩ. \dien{Đoạn phân tích: nguyên nhân nào có khả năng lớn nhất trên từng tập và vì sao.}
+
+\begin{table}[t]
+\caption{Các nguyên nhân khả dĩ gây sai lệch so với bài báo}
+\label{tab:nguyennhan}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.7cm}@{}}
+\toprule
+Yếu tố & Khác biệt giữa bài báo và nhóm & Ảnh hưởng và dẫn chứng \\
+\midrule
+Cách pretrain AE & \dien{--} & \dien{--} \\
+\addlinespace
+Chuẩn hóa dữ liệu & \dien{--} & \dien{--} \\
+\addlinespace
+Siêu tham số không nêu rõ & \dien{--} & \dien{--} \\
+\addlinespace
+Thư viện và khởi tạo trọng số & \dien{--} & \dien{--} \\
+\addlinespace
+Khởi tạo ngẫu nhiên (seed) & \dien{--} & \dien{--} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{So sánh với mã gốc}
+Bảng~\ref{tab:magoc} đặt kết quả của nhóm cạnh kết quả chạy từ mã gốc. \dien{Phiên bản mã gốc (link, commit), cách chạy và các điểm khác biệt.}
+
+\huongdan{Bắt buộc vì IDEC có mã công khai. Chạy mã gốc của tác giả trên ít nhất một tập, điền Bảng~\ref{tab:magoc}, rồi nêu điểm khác nhau giữa hai cài đặt. Không sao chép mã gốc vào repo.}
+
+\begin{table}[t]
+\caption{IDEC: bài báo, mã gốc và cài đặt của nhóm (\%)}
+\label{tab:magoc}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Tập \dien{tên} & ACC & NMI & ARI \\
+\midrule
+Bài báo & \dien{.} & \dien{.} & -- \\
+Mã gốc (nhóm chạy lại) & \dien{.} & \dien{.} & \dien{.} \\
+Cài đặt của nhóm & \dien{.} & \dien{.} & \dien{.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+\subsection{Ablation study}
+\label{sec:ablation}
+
+\huongdan{Với mỗi ablation, viết theo thứ tự: câu hỏi, thay đổi đúng một yếu tố nào, kết quả, kết luận. Nêu rõ phần nào không có trong bài báo, vì đề yêu cầu ít nhất một ablation tự thiết kế. Số liệu: \texttt{results/ablation\_summary.csv}. Dòng chỉ chạy một seed thì không kết luận từ chênh lệch nhỏ.}
+
+Nhóm khảo sát bốn yếu tố, mỗi yếu tố trả lời một câu hỏi:
+\begin{itemize}
+\item \textbf{A. Trọng số $\gamma$.} \dien{Câu hỏi. Bài báo chỉ quét $\gamma$ trên MNIST, nhóm mở rộng sang hai tập còn lại.}
+\item \textbf{B. Bỏ $\Lr$.} \dien{Câu hỏi. Chỉ bỏ $\Lr$ và giữ nguyên $\gamma$, optimizer.}
+\item \textbf{C. Cùng optimizer.} \dien{Câu hỏi. Cho IDEC dùng optimizer của DEC để tách ảnh hưởng của $\Lr$ khỏi optimizer.}
+\item \textbf{D. Khởi tạo tâm cụm.} \dien{Câu hỏi. Thay k-means bằng khởi tạo ngẫu nhiên, nối với Mục~\ref{sec:lythuyet}.}
+\end{itemize}
+
+\begin{table*}[t]
+\caption{Kết quả ablation (\%). \dien{Ghi số seed của từng nhóm dòng}}
+\label{tab:ablation}
+\centering
+\footnotesize
+\begin{tabular}{@{}llccccccccc@{}}
+\toprule
+& & \multicolumn{3}{c}{MNIST} & \multicolumn{3}{c}{USPS} & \multicolumn{3}{c}{REUTERS-10K} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+& Cấu hình & ACC & NMI & ARI & ACC & NMI & ARI & ACC & NMI & ARI \\
+\midrule
+& IDEC, $\gamma=0.1$ (mốc so sánh) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+& DEC (cấu hình gốc) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+\midrule
+A & IDEC, $\gamma$ tốt nhất (\dien{giá trị}) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+B & Bỏ $\Lr$, $\gamma=0.1$ & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+C & IDEC, $\gamma=0.1$, optimizer của DEC & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+C & IDEC, $\gamma=1$, optimizer của DEC & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+D & Khởi tạo k-means & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+D & Khởi tạo ngẫu nhiên & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Bảng~\ref{tab:ablation} tổng hợp kết quả và Hình~\ref{fig:gamma} cho thấy ảnh hưởng của $\gamma$.
+
+\begin{figure}[t]
+\centering
+\hinh{\linewidth}{../results/figures/mnist_gamma.png}
+\caption{Ảnh hưởng của $\gamma$ đến kết quả của IDEC trên MNIST.}
+\label{fig:gamma}
+\end{figure}
+
+\textbf{A.} \dien{Kết quả và kết luận về $\gamma$.}
+
+\textbf{B.} \dien{Kết quả và kết luận về $\Lr$.}
+
+\textbf{C.} \dien{Kết quả và kết luận về optimizer.}
+
+\textbf{D.} \dien{Kết quả và kết luận về khởi tạo.}
+
+\dien{Đoạn chốt: thành phần nào quan trọng nhất, và điều đó ủng hộ hay bác bỏ nhận định nào của bài báo.}
+
+% ======================================================================
+\subsection{Thực nghiệm trên tập dữ liệu mới}
+\label{sec:dulieumoi}
+
+\huongdan{Lý do chọn Fashion-MNIST, cấu hình dùng lại từ MNIST, số seed. Số liệu: \texttt{results/newdata\_fashion\_mnist\_summary.csv} và \texttt{results/newdata\_fashion\_mnist\_internal\_summary.csv}. Phải trả lời: phương pháp có hoạt động tốt ngoài phạm vi tác giả đã thử không?}
+
+\dien{Lý do chọn tập và thiết lập.} Kết quả nằm ở Bảng~\ref{tab:dulieumoi}.
+
+\begin{table}[t]
+\caption{Kết quả trên Fashion-MNIST (\%), trung bình $\pm$ độ lệch chuẩn qua \dien{số} seed}
+\label{tab:dulieumoi}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Phương pháp & ACC & NMI & ARI \\
+\midrule
+k-means & \dien{.} & \dien{.} & \dien{.} \\
+AE+k-means & \dien{.} & \dien{.} & \dien{.} \\
+DEC & \dien{.} & \dien{.} & \dien{.} \\
+IDEC & \dien{.} & \dien{.} & \dien{.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Vì thực tế thường không có nhãn, Bảng~\ref{tab:noitai} báo cáo thêm ba độ đo không cần nhãn, tính trên embedding của từng mô hình. \dien{Các độ đo này có cùng chiều với ACC và NMI không? Lưu ý mỗi mô hình có không gian embedding riêng nên so sánh trực tiếp cần thận trọng.}
+
+\begin{table}[t]
+\caption{Độ đo không cần nhãn trên Fashion-MNIST ($\uparrow$: lớn tốt hơn, $\downarrow$: nhỏ tốt hơn)}
+\label{tab:noitai}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Phương pháp & Silhouette $\uparrow$ & Davies--Bouldin $\downarrow$ & Calinski--Harabasz $\uparrow$ \\
+\midrule
+DEC & \dien{.} & \dien{.} & \dien{.} \\
+IDEC & \dien{.} & \dien{.} & \dien{.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\hinh{\linewidth}{../results/figures/fashion_mnist_tsne_seed0.png}
+\caption{Embedding của IDEC trên Fashion-MNIST (seed 0). \dien{Mô tả từng khung theo hình thật.}}
+\label{fig:fashion}
+\end{figure}
+
+Hình~\ref{fig:fashion} cho thấy \dien{những loại nào hay bị gộp nhầm và vì sao}. \dien{Kết luận: IDEC có tổng quát hóa được không, giả định nào ở Bảng~\ref{tab:giadinh} bị vi phạm?}
