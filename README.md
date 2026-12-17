@@ -8,8 +8,8 @@ File bài báo: [`paper/`](paper/)
 
 | Họ tên | MSSV | Công việc |
 |---|---|---|
-| <!-- ĐIỀN --> | <!-- ĐIỀN --> | <!-- ví dụ: Phần A (giới thiệu, phương pháp, phê bình), báo cáo --> |
-| <!-- ĐIỀN --> | <!-- ĐIỀN --> | <!-- ví dụ: cài đặt src/, notebook 01–03, chạy thí nghiệm, W&B --> |
+| Lại Minh Thông | 24127127| Phần A (giới thiệu, phương pháp, phê bình), báo cáo  |
+| Trần Đình Khoa  | 24127426 | cài đặt src/, notebook 01–03, chạy thí nghiệm, W&B |
 
 ## Cấu trúc
 
@@ -40,7 +40,7 @@ vì thời gian GPU dài hơn; trang Kaggle lưu đầy đủ output, log và th
 | Ablation (γ, bỏ L_r, optimizer, khởi tạo) | [`02_ablation.ipynb`](notebooks/02_ablation.ipynb) | [mở](https://colab.research.google.com/github/KhoaTranFitus/DM_clustering/blob/main/notebooks/02_ablation.ipynb) | [notebook2](https://www.kaggle.com/code/trandinhkhoa/notebook2) | `ablation-{tập}-seed0`, `ablation-summary` |
 | Dữ liệu mới (Fashion-MNIST, 3 seed) | [`03_new_dataset.ipynb`](notebooks/03_new_dataset.ipynb) | [mở](https://colab.research.google.com/github/KhoaTranFitus/DM_clustering/blob/main/notebooks/03_new_dataset.ipynb) | [notebook3](https://www.kaggle.com/code/trandinhkhoa/notebook3) | `newdata-fashion_mnist-seed{0,1,2}`, `newdata-summary` |
 
-Project W&B (công khai): <!-- ĐIỀN: https://wandb.ai/<tên-tài-khoản>/idec-clustering -->
+Project W&B (công khai): https://wandb.ai/khoatrann-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/idec-clustering
 
 Mỗi run trên W&B lưu cấu hình (siêu tham số của tập dữ liệu), seed, đường cong ACC/NMI/ARI trong lúc
 huấn luyện DEC và IDEC, bảng kết quả cuối và hình t-SNE.
@@ -86,10 +86,10 @@ Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu
 
 | Tập | Nguồn | Kích thước | SHA-256 (nội dung x, y) |
 |---|---|---|---|
-| MNIST | OpenML `mnist_784` v1 | 70000 × 784 | <!-- ĐIỀN --> |
-| USPS | OpenML `USPS` v1 | 9298 × 256 | <!-- ĐIỀN --> |
-| REUTERS-10K | dựng lại từ `sklearn.datasets.fetch_rcv1` (xem `data/README.md`) | 10000 × 2000 | <!-- ĐIỀN --> |
-| Fashion-MNIST | OpenML `Fashion-MNIST` v1 | 70000 × 784 | <!-- ĐIỀN --> |
+| MNIST | OpenML `mnist_784` v1 | 70000 × 784 | b90e833b821ecfe68a7596e1b1d6d836acfa4204d250bce192c47d713a654820 |
+| USPS | OpenML `USPS` v1 | 9298 × 256 | 1399109988924f04f27216a29d2472c4e5cc2cf6cdb990af652a70179b6b2998 |
+| REUTERS-10K | dựng lại từ `sklearn.datasets.fetch_rcv1` (xem `data/README.md`) | 10000 × 2000 | 8073325b5d9b38e372943d8c7236e8706cc023ba52b964e56604fbd9464c28da |
+| Fashion-MNIST | OpenML `Fashion-MNIST` v1 | 70000 × 784 | 0c49509924ed350db8bfd2c882288460157040ae7aff47ae4a3315c098f115c3 |
 
 Bản sao REUTERS-10K đã dựng sẵn: <!-- ĐIỀN link Kaggle Dataset -->
 
