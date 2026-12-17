@@ -1,0 +1,51 @@
+% Phụ trách: Khoa (bảng phân công: cả hai cùng xác nhận). Không tính vào giới hạn trang.
+\appendices
+\section{Phân công công việc}
+\label{app:phancong}
+\phutrach{Thông và Khoa}{Mỗi người kiểm tra lại dòng của mình. README cũng phải có bảng này kèm MSSV.}
+
+Bảng~\ref{tab:phancong} ghi người phụ trách từng phần của báo cáo.
+
+\begin{table}[h]
+\caption{Phân công viết báo cáo và thực hiện đồ án}
+\label{tab:phancong}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.6cm}l@{}}
+\toprule
+Nội dung & Phụ trách \\
+\midrule
+Tóm tắt & Thông \\
+Mục~\ref{sec:gioithieu}: bối cảnh, động lực, đóng góp & Thông \\
+Mục~\ref{sec:phuongphap}: phương pháp & Thông \\
+Mục~\ref{sec:phebinh}: phân tích phê bình & Thông \\
+Mục~\ref{sec:thucnghiem}: thực nghiệm tái hiện & Khoa \\
+Mục~\ref{sec:ketluan}: kết quả và khó khăn & Khoa \\
+Mục~\ref{sec:ketluan}: hướng phát triển & Thông \\
+Phụ lục~\ref{app:wandb}: đối chiếu thực nghiệm & Khoa \\
+Mã nguồn, notebook, chạy thực nghiệm & \dien{xác nhận} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Đối chiếu notebook và W\&B}
+\label{app:wandb}
+\phutrach{Khoa}{Giúp người chấm tra từng số trong báo cáo về đúng run. Project W\&B phải để công khai.}
+
+Project W\&B: \dien{link công khai}. Bảng~\ref{tab:wandb} ánh xạ mỗi kết quả với notebook và tên run.
+
+\begin{table}[h]
+\caption{Ánh xạ kết quả, notebook và run trên W\&B}
+\label{tab:wandb}
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Kết quả & Notebook & Tên run \\
+\midrule
+Bảng~\ref{tab:ketquachinh} & 01 & \texttt{main-\{tập\}-seed\{0,1,2\}} \\
+Bảng~\ref{tab:ablation} & 02 & \texttt{ablation-\{tập\}-seed0} \\
+Bảng~\ref{tab:dulieumoi}, \ref{tab:noitai} & 03 & \texttt{newdata-fashion\_mnist-seed\{0,1,2\}} \\
+\bottomrule
+\end{tabular}
+\end{table}
