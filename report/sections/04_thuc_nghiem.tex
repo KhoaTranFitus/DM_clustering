@@ -7,12 +7,12 @@
 \subsection{Phạm vi và thiết lập}
 \label{sec:thietlap}
 
-\huongdan{Nêu phạm vi đã chọn theo đề (\emph{đầy đủ} hoặc \emph{cốt lõi}) và liệt kê thực nghiệm nào của bài báo được tái hiện, thực nghiệm nào không và vì sao. Nói rõ nhóm tự cài đặt từ mô tả trong bài, mã gốc chỉ dùng để đối chiếu.}
+Nhóm tái hiện \emph{toàn bộ Bảng 2} của bài báo, tức bốn phương pháp k-means, AE+k-means, DEC và IDEC trên cả ba tập MNIST, USPS và REUTERS-10K, đo bằng ACC, NMI và thêm ARI. SEC (phân cụm nhúng phổ) không được cài lại vì không thuộc họ phân cụm sâu đang xét và bài báo chỉ trích số liệu từ tài liệu khác. Thực nghiệm quét $\gamma$ ở Hình 4 của bài được tái hiện một phần: nhóm giữ nguyên learning rate theo cấu hình chính và quét $\gamma$, nhưng mở rộng từ MNIST sang cả ba tập. Đường cong độ chính xác trong lúc huấn luyện (Hình 2 của bài) được ghi lại trên W\&B (Phụ lục~\ref{app:wandb}) chứ không đưa vào báo cáo. Ngoài phần tái hiện, nhóm thêm hai ablation không có trong bài (Mục~\ref{sec:ablation}) và một tập dữ liệu mới là Fashion-MNIST (Mục~\ref{sec:dulieumoi}).
 
-\dien{Phạm vi tái hiện và danh sách thực nghiệm.}
+Toàn bộ phương pháp được nhóm tự cài đặt bằng PyTorch từ mô tả trong bài báo (\texttt{src/model.py}). Mã công khai của tác giả chỉ được đọc để đối chiếu các chi tiết bài không nêu (Mục~\ref{sec:magoc}), không sao chép.
 
 \subsubsection{Dữ liệu}
-Bảng~\ref{tab:dulieu} tóm tắt các tập dữ liệu. \dien{Nguồn tải, cách chuẩn hóa từng tập, cách dựng lại REUTERS-10K và điểm khác so với bài báo.}
+Bảng~\ref{tab:dulieu} tóm tắt các tập dữ liệu. MNIST, USPS và Fashion-MNIST được tải từ OpenML (phiên bản 1) qua scikit-learn. Ảnh MNIST và Fashion-MNIST được chia cho 255, ảnh USPS được đưa về $[0,1]$ bằng chuẩn hóa min-max. REUTERS-10K không có sẵn nên được dựng lại từ RCV1 \cite{rcv1}: giữ các bài thuộc đúng một trong bốn chủ đề gốc (CCAT, GCAT, MCAT, ECAT), lấy ngẫu nhiên $10\,000$ bài với seed cố định, chọn $2\,000$ từ xuất hiện trong nhiều bài nhất, rồi chuẩn hóa L2 từng dòng và nhân với $\sqrt{d}$ như mã DEC gốc. Khác với tác giả, nhóm dùng ma trận tf-idf có sẵn của scikit-learn thay vì tự đếm từ, và mẫu $10\,000$ bài cũng khác, nên đây chỉ là bản gần đúng. Mã băm SHA-256 của nội dung từng tập được ghi trong README để kiểm tra lại.
 
 \begin{table}[t]
 \caption{Các tập dữ liệu dùng trong thực nghiệm}
@@ -32,28 +32,38 @@ Fashion-MNIST \cite{fashion} & 70\,000 & 784 & 10 & Không (tập mới) \\
 \end{table}
 
 \subsubsection{Cấu hình huấn luyện}
-Bảng~\ref{tab:sieuthamso} đối chiếu siêu tham số của bài báo với cài đặt của nhóm. \dien{Các phương pháp so sánh: k-means, AE+k-means, DEC, IDEC và cấu hình riêng của từng phương pháp.} \dien{Phần cứng, phiên bản Python và PyTorch, danh sách seed, thời gian chạy.}
+Bảng~\ref{tab:sieuthamso} đối chiếu siêu tham số của bài báo với cài đặt của nhóm. Bốn phương pháp dùng chung một autoencoder đã pretrain cho mỗi tập và mỗi seed, nên khác biệt giữa chúng chỉ đến từ giai đoạn phân cụm. k-means chạy trên dữ liệu gốc, AE+k-means chạy trên embedding $z$ của autoencoder; cả hai dùng 20 lần khởi tạo và giữ nghiệm có hàm mục tiêu nhỏ nhất, giống bài báo. DEC là IDEC với $\gamma=1$ và $\Lr\equiv0$ theo \eqref{eq:muctieu}; optimizer của DEC lấy theo mã DEC gốc vì bài báo không nêu (lý do ở Mục~\ref{sec:sailech}).
 
-\huongdan{Điền Bảng~\ref{tab:sieuthamso} theo \texttt{src/utils.py}. Giá trị nào bài báo không nêu thì ghi ``không nêu'', đây là dẫn chứng cho phần phân tích sai lệch.}
+Mỗi tập được chạy với ba seed (0, 1, 2); seed quyết định cả trọng số ban đầu của autoencoder lẫn khởi tạo k-means. Thực nghiệm chạy trên Kaggle với một GPU NVIDIA T4, Python \dien{3.x.y}, PyTorch 2.11.0, scikit-learn 1.6.1 và NumPy 2.1.3. Notebook kết quả chính (9 lần chạy) và notebook ablation (45 lần huấn luyện) mỗi notebook mất khoảng 50 phút.
 
 \begin{table}[t]
 \caption{Siêu tham số của bài báo và của nhóm}
 \label{tab:sieuthamso}
 \centering
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.9cm}@{}}
 \toprule
 Siêu tham số & Bài báo & Nhóm \\
 \midrule
-Kiến trúc encoder & \dien{--} & \dien{--} \\
-Cách pretrain AE & \dien{--} & \dien{--} \\
-Optimizer, $\lambda$ của IDEC & \dien{--} & \dien{--} \\
-Optimizer, $\lambda$ của DEC & \dien{--} & \dien{--} \\
-$\gamma$ & \dien{--} & \dien{--} \\
-$B$, $\delta$ & \dien{--} & \dien{--} \\
-$T$ (từng tập) & \dien{--} & \dien{--} \\
-Chuẩn hóa dữ liệu & \dien{--} & \dien{--} \\
-Số seed & \dien{--} & \dien{--} \\
+Kiến trúc encoder & $d$-500-500-2000-10, ReLU & Như bài báo \\
+\addlinespace
+Pretrain AE & Stacked denoising AE, từng lớp như DEC; không nêu số epoch & End-to-end, không nhiễu; Adam, $\lambda=10^{-3}$, 200 epoch \\
+\addlinespace
+Optimizer của IDEC & MNIST: Adam, $\lambda=10^{-3}$; USPS, REUTERS: SGD, $\lambda=0.1$, momentum 0.99 & Như bài báo \\
+\addlinespace
+Optimizer của DEC & Không nêu & SGD, $\lambda=0.01$, momentum 0.9 (theo mã DEC gốc) \\
+\addlinespace
+$\gamma$ & 0.1 & 0.1 (DEC: 1) \\
+\addlinespace
+$B$, $\delta$ & 256, 0.1\% & 256, 0.1\% \\
+\addlinespace
+$T$ & 140 / 30 / 3 & Như bài báo \\
+\addlinespace
+MaxIter & Không nêu & 20\,000 (theo mã gốc) \\
+\addlinespace
+Chuẩn hóa dữ liệu & $\frac1d\norm{x_i}^2\approx1$ cho mọi tập & MNIST: chia 255; USPS: min-max; REUTERS: như bài \\
+\addlinespace
+Số lần chạy & Không nêu cho phương pháp sâu & 3 seed, báo cáo trung bình $\pm$ độ lệch chuẩn \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -85,12 +95,10 @@ với $v$ là giá trị của độ đo đang xét.
 \subsection{Kết quả chính so với bài báo}
 \label{sec:ketquachinh}
 
-\huongdan{Điền Bảng~\ref{tab:ketquachinh} từ \texttt{results/main\_summary.csv} (đổi sang phần trăm, ghi trung bình $\pm$ độ lệch chuẩn). Cột ``Bài báo'' đã điền sẵn theo Bảng 2 của bài. Sau bảng, trả lời: (1) thứ tự các phương pháp có giống bài báo không; (2) $|\Delta|$ lớn nhất nằm ở đâu; (3) chênh lệch IDEC và DEC có lớn hơn độ lệch chuẩn giữa các seed không.}
-
 Bảng~\ref{tab:ketquachinh} so sánh số liệu của bài báo với kết quả của nhóm.
 
 \begin{table*}[t]
-\caption{Kết quả tái hiện (\%), trung bình $\pm$ độ lệch chuẩn qua \dien{số} seed. $\Delta$ tính theo \eqref{eq:dolech}; ``--'': bài báo không báo cáo}
+\caption{Kết quả tái hiện (\%), trung bình $\pm$ độ lệch chuẩn qua 3 seed. $\Delta$ tính theo \eqref{eq:dolech}; ``--'': bài báo không báo cáo}
 \label{tab:ketquachinh}
 \centering
 \footnotesize
@@ -101,36 +109,38 @@ Bảng~\ref{tab:ketquachinh} so sánh số liệu của bài báo với kết qu
 Tập & Phương pháp & Bài báo & Nhóm & $\Delta$ (\%) & Bài báo & Nhóm & $\Delta$ (\%) & Nhóm \\
 \midrule
 \multirow{4}{*}{MNIST}
- & k-means    & 53.24 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
- & AE+k-means & 81.82 & \dien{.} & \dien{.} & 74.73 & \dien{.} & \dien{.} & \dien{.} \\
- & DEC        & 86.55 & \dien{.} & \dien{.} & 83.72 & \dien{.} & \dien{.} & \dien{.} \\
- & IDEC       & 88.06 & \dien{.} & \dien{.} & 86.72 & \dien{.} & \dien{.} & \dien{.} \\
+ & k-means    & 53.24 & $53.48\pm0.00$ & $+0.45$ & -- & $49.99\pm0.00$ & -- & $36.68\pm0.00$ \\
+ & AE+k-means & 81.82 & $78.53\pm0.25$ & $-4.02$ & 74.73 & $76.46\pm0.75$ & $+2.32$ & $69.72\pm0.50$ \\
+ & DEC        & 86.55 & $\mathbf{83.53}\pm0.82$ & $-3.49$ & 83.72 & $\mathbf{86.09}\pm0.50$ & $+2.83$ & $\mathbf{79.82}\pm1.02$ \\
+ & IDEC       & 88.06 & $82.25\pm0.20$ & $-6.60$ & 86.72 & $83.91\pm0.38$ & $-3.24$ & $77.32\pm0.35$ \\
 \midrule
 \multirow{4}{*}{USPS}
- & k-means    & 66.82 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
- & AE+k-means & 69.31 & \dien{.} & \dien{.} & 66.20 & \dien{.} & \dien{.} & \dien{.} \\
- & DEC        & 74.08 & \dien{.} & \dien{.} & 75.29 & \dien{.} & \dien{.} & \dien{.} \\
- & IDEC       & 76.05 & \dien{.} & \dien{.} & 78.46 & \dien{.} & \dien{.} & \dien{.} \\
+ & k-means    & 66.82 & $67.34\pm0.07$ & $+0.78$ & -- & $61.45\pm0.06$ & -- & $53.76\pm0.08$ \\
+ & AE+k-means & 69.31 & $69.47\pm0.25$ & $+0.23$ & 66.20 & $65.89\pm0.95$ & $-0.47$ & $54.34\pm0.95$ \\
+ & DEC        & 74.08 & $\mathbf{79.41}\pm1.55$ & $+7.19$ & 75.29 & $79.44\pm0.15$ & $+5.51$ & $\mathbf{73.35}\pm2.25$ \\
+ & IDEC       & 76.05 & $78.75\pm0.81$ & $+3.55$ & 78.46 & $\mathbf{80.25}\pm0.79$ & $+2.28$ & $73.33\pm0.46$ \\
 \midrule
 \multirow{4}{*}{REUTERS-10K}
- & k-means    & 51.62 & \dien{.} & \dien{.} & --    & \dien{.} & --       & \dien{.} \\
- & AE+k-means & 70.52 & \dien{.} & \dien{.} & 39.79 & \dien{.} & \dien{.} & \dien{.} \\
- & DEC        & 73.68 & \dien{.} & \dien{.} & 49.76 & \dien{.} & \dien{.} & \dien{.} \\
- & IDEC       & 75.64 & \dien{.} & \dien{.} & 49.81 & \dien{.} & \dien{.} & \dien{.} \\
+ & k-means    & 51.62 & $55.19\pm0.33$ & $+6.92$ & -- & $43.08\pm0.50$ & -- & $28.24\pm0.34$ \\
+ & AE+k-means & 70.52 & $61.91\pm2.77$ & $-12.21$ & 39.79 & $31.10\pm3.60$ & $-21.84$ & $32.71\pm5.60$ \\
+ & DEC        & 73.68 & $\mathbf{67.88}\pm1.63$ & $-7.87$ & 49.76 & $\mathbf{45.17}\pm0.65$ & $-9.22$ & $\mathbf{45.17}\pm0.33$ \\
+ & IDEC       & 75.64 & $63.58\pm1.51$ & $-15.94$ & 49.81 & $37.19\pm1.71$ & $-25.34$ & $37.24\pm3.56$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\dien{Nhận xét theo ba câu hỏi ở phần hướng dẫn.}
+\textbf{Thứ tự các phương pháp.} Chuỗi k-means $<$ AE+k-means $<$ DEC, IDEC của bài báo được giữ trên cả ba tập: tinh chỉnh encoder bằng $\Lc$ luôn tốt hơn chạy k-means trên embedding cố định, từ $+1.7$ (IDEC trên REUTERS-10K) đến $+10$ điểm ACC (DEC trên USPS). k-means lệch dưới 1\% so với bài trên MNIST và USPS, cho thấy dữ liệu và cách tính ACC khớp với tác giả. Riêng thứ tự giữa DEC và IDEC thì \emph{không} tái hiện được: DEC bằng hoặc hơn IDEC trên cả ba tập.
 
-\huongdan{Hình~\ref{fig:tsne}: nói rõ cụm nào bị trộn, có đúng cặp 4 và 9 như bài báo mô tả không. Màu ở hai khung không tương ứng nhau vì số hiệu cụm là tùy ý.}
+\textbf{Độ lệch lớn nhất.} $|\Delta|$ lớn nhất nằm ở REUTERS-10K: IDEC thấp hơn bài $15.9\%$ ACC và $25.3\%$ NMI, ngay cả AE+k-means cũng thấp hơn $12.2\%$ ACC. Vì sai lệch đã xuất hiện từ trước giai đoạn phân cụm, nguyên nhân chính là dữ liệu dựng lại và biểu diễn sau pretrain (Mục~\ref{sec:sailech}). Trên MNIST, IDEC lệch $-6.6\%$, gần gấp đôi DEC ($-3.5\%$). Ngược lại, trên USPS cả DEC và IDEC đều cao hơn bài.
 
-Hình~\ref{fig:tsne} trực quan hóa embedding của IDEC bằng t-SNE \cite{tsne}. \dien{Nhận xét.}
+\textbf{Chênh lệch giữa IDEC và DEC so với độ dao động.} Trên MNIST, DEC hơn IDEC $1.28$ điểm ACC, lớn hơn độ lệch chuẩn của cả hai (0.82 và 0.20). Trên USPS, chênh lệch ACC là $0.66$ điểm, nhỏ hơn độ lệch chuẩn của DEC (1.55), và IDEC lại có NMI cao hơn, nên hai phương pháp xem như ngang nhau. Trên REUTERS-10K, DEC hơn $4.3$ điểm ACC, gần ba lần độ lệch chuẩn. Cần lưu ý Bảng~\ref{tab:ketquachinh} không phải phép so sánh ``chỉ khác $\Lr$'': DEC và IDEC dùng optimizer khác nhau theo đúng cấu hình của từng phương pháp. Mục~\ref{sec:ablation} tách riêng hai ảnh hưởng này.
+
+Hình~\ref{fig:tsne} trực quan hóa embedding của IDEC bằng t-SNE \cite{tsne} trên 3\,000 điểm ngẫu nhiên. Phần lớn các chữ số tạo thành cụm riêng. Ngoại lệ rõ nhất là chữ số 9: không có đám riêng mà nằm lẫn trong đám của 4 và đám của 7, và trong khung bên phải IDEC gán mỗi đám trộn đó thành đúng một cụm. Để đủ 10 cụm, chữ số 1 bị tách làm hai (một đám lớn và một đám nhỏ). Như vậy cặp 4 và 9 mà bài báo nêu vẫn chưa được tách; theo Mệnh đề~\ref{md:lamsac}, các điểm nằm giữa hai cụm gần như không nhận được tín hiệu kéo từ $\Lc$, nên khi đã bị gộp thì không được tách lại.
 
 \begin{figure}[t]
 \centering
-\hinh{\linewidth}{../results/figures/mnist_tsne_seed0.png}
-\caption{Embedding của IDEC trên MNIST (seed 0), chiếu bằng t-SNE. Trái: tô màu theo nhãn thật. Phải: tô màu theo cụm.}
+\hinh{\linewidth}{figures/mnist_tsne_seed0.png}
+\caption{Embedding của IDEC trên MNIST (seed 0), chiếu bằng t-SNE. Trái: tô màu theo nhãn thật. Phải: tô màu theo cụm. Màu ở hai khung không tương ứng nhau vì số hiệu cụm là tùy ý.}
 \label{fig:tsne}
 \end{figure}
 
@@ -138,69 +148,81 @@ Hình~\ref{fig:tsne} trực quan hóa embedding của IDEC bằng t-SNE \cite{ts
 \subsection{Phân tích sai lệch}
 \label{sec:sailech}
 
-\huongdan{Đề yêu cầu xét siêu tham số không được nêu rõ, phiên bản thư viện và khởi tạo ngẫu nhiên. Mỗi nguyên nhân cần một dẫn chứng (số liệu, seed, ablation). Nguyên nhân chưa kiểm chứng được thì ghi là giả thuyết.}
-
-Bảng~\ref{tab:nguyennhan} liệt kê các nguyên nhân khả dĩ. \dien{Đoạn phân tích: nguyên nhân nào có khả năng lớn nhất trên từng tập và vì sao.}
+Bảng~\ref{tab:nguyennhan} liệt kê các nguyên nhân khả dĩ, mỗi nguyên nhân kèm dẫn chứng từ thực nghiệm của nhóm. Độ lệch chuẩn giữa các seed (tối đa $1.6$ điểm ACC với DEC và IDEC) nhỏ hơn nhiều so với độ lệch với bài báo (đến $12$ điểm ACC), nên sai lệch chủ yếu mang tính hệ thống chứ không do ngẫu nhiên. Ngoài ra, chạy lại cùng cấu hình và cùng seed cho đúng cùng kết quả (IDEC trên MNIST, seed 0: $82.00\%$ ở cả hai notebook), nên cài đặt là tất định.
 
 \begin{table}[t]
 \caption{Các nguyên nhân khả dĩ gây sai lệch so với bài báo}
 \label{tab:nguyennhan}
 \centering
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.7cm}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
 \toprule
 Yếu tố & Khác biệt giữa bài báo và nhóm & Ảnh hưởng và dẫn chứng \\
 \midrule
-Cách pretrain AE & \dien{--} & \dien{--} \\
+Dữ liệu REUTERS-10K & Tf-idf có sẵn của RCV1 thay vì tự tính; mẫu 10\,000 bài khác & AE+k-means đã thấp hơn bài 12\% ACC và dao động lớn ($\pm2.8$); IDEC sụp về một cụm ở 1/3 seed khởi tạo (Mục~\ref{sec:ablation}) \\
 \addlinespace
-Chuẩn hóa dữ liệu & \dien{--} & \dien{--} \\
+Cách pretrain AE & SDAE từng lớp so với end-to-end không nhiễu & AE+k-means trên MNIST thấp hơn bài 4\%; khoảng cách này lan sang DEC và IDEC. Giả thuyết, chưa chạy lại SDAE \\
 \addlinespace
-Siêu tham số không nêu rõ & \dien{--} & \dien{--} \\
+Chuẩn hóa dữ liệu & $\frac1d\norm{x}^2\approx1$ so với chia 255 hay min-max & Đổi thang đo của $\Lr$, nên cùng $\gamma=0.1$ nhưng tỉ lệ thực giữa $\Lr$ và $\gamma\Lc$ khác bài. Giả thuyết \\
 \addlinespace
-Thư viện và khởi tạo trọng số & \dien{--} & \dien{--} \\
+Siêu tham số không nêu rõ & Optimizer của DEC, MaxIter, số lần chạy & Dùng optimizer của IDEC cho DEC làm DEC sụp trên USPS (ACC 26.8\%); phải lấy theo mã DEC gốc \\
 \addlinespace
-Khởi tạo ngẫu nhiên (seed) & \dien{--} & \dien{--} \\
+Thư viện, khởi tạo trọng số & PyTorch so với Keras (\texttt{glorot\_uniform}); NMI của scikit-learn từ bản 0.22 chuẩn hóa theo trung bình cộng thay vì trung bình nhân & Ảnh hưởng nhỏ, chủ yếu tới chữ số thập phân của NMI. Giả thuyết \\
+\addlinespace
+Khởi tạo ngẫu nhiên (seed) & Bài không báo cáo số lần chạy & Độ lệch chuẩn tối đa 1.6 điểm ACC (DEC, IDEC), không giải thích được sai lệch lớn \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsubsection{So sánh với mã gốc}
-Bảng~\ref{tab:magoc} đặt kết quả của nhóm cạnh kết quả chạy từ mã gốc. \dien{Phiên bản mã gốc (link, commit), cách chạy và các điểm khác biệt.}
+Trên MNIST, nguyên nhân có khả năng lớn nhất là cách pretrain. AE+k-means là đầu vào chung của DEC và IDEC, nên nếu embedding ban đầu kém hơn 4\% thì cả hai đều bị kéo xuống. IDEC bị ảnh hưởng nặng hơn ($-6.6\%$ so với $-3.5\%$) có lẽ vì $\Lr$ giữ embedding bám vào chính autoencoder đó trong suốt quá trình huấn luyện, còn DEC được tự do dịch chuyển xa hơn. Trên REUTERS-10K, nguyên nhân có khả năng lớn nhất là dữ liệu: độ lệch đã có từ AE+k-means và các lần chạy kém ổn định. Trên USPS, cài đặt của nhóm vượt bài báo; tập này nhỏ (9\,298 mẫu) nên khác biệt về cách pretrain và chuẩn hóa có thể có lợi thay vì có hại.
 
-\huongdan{Bắt buộc vì IDEC có mã công khai. Chạy mã gốc của tác giả trên ít nhất một tập, điền Bảng~\ref{tab:magoc}, rồi nêu điểm khác nhau giữa hai cài đặt. Không sao chép mã gốc vào repo.}
+Một sai lệch quan trọng xuất hiện trong lúc cài đặt. Bài báo viết rằng khi $\gamma=1$ và $\Lr\equiv0$, IDEC trở thành DEC. Câu này đúng về hàm mục tiêu nhưng không nói gì về optimizer. Khi DEC dùng chung optimizer với IDEC (SGD, $\lambda=0.1$, momentum 0.99), bước cập nhật của $\Lc$ lớn gấp khoảng 100 lần mã DEC gốc (gấp 10 lần do $\gamma\lambda$, thêm khoảng 10 lần do momentum), và DEC sụp về một cụm trên USPS: ACC trung bình 26.8\%, có seed NMI bằng 0. Hiện tượng này khớp với nhận định ở Mục~\ref{sec:hanche} rằng đại lượng thực sự quan trọng là $\gamma\lambda$ chứ không phải riêng $\gamma$.
+
+\subsubsection{So sánh với mã gốc}
+\label{sec:magoc}
+Tác giả công bố mã Keras tại \url{https://github.com/XifengGuo/IDEC}; autoencoder pretrain được lấy từ mã DEC của cùng tác giả (\url{https://github.com/XifengGuo/DEC-keras}). Bảng~\ref{tab:magoc} đối chiếu những chi tiết mà bài báo không nêu hoặc nêu khác với mã. Có hai phát hiện đáng chú ý. Thứ nhất, mã gốc pretrain autoencoder \emph{end-to-end} chứ không theo từng lớp có nhiễu như bài mô tả, nghĩa là cách pretrain của nhóm gần với mã gốc hơn là với bài báo. Thứ hai, mã gốc tính $\Lr$ bằng hàm \texttt{mse} của Keras, tức trung bình theo số chiều. Điều này xác nhận suy luận ở hạn chế 5 (Mục~\ref{sec:hanche}): $\Lr$ thực tế đã được chia cho $d$, khác với công thức tổng bình phương trong bài. Cài đặt của nhóm dùng trung bình như mã gốc.
 
 \begin{table}[t]
-\caption{IDEC: bài báo, mã gốc và cài đặt của nhóm (\%)}
+\caption{Bài báo, mã gốc và cài đặt của nhóm ở các chi tiết dễ gây sai lệch}
 \label{tab:magoc}
 \centering
 \footnotesize
-\begin{tabular}{@{}lccc@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.45cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
 \toprule
-Tập \dien{tên} & ACC & NMI & ARI \\
+Chi tiết & Bài báo & Mã gốc & Nhóm \\
 \midrule
-Bài báo & \dien{.} & \dien{.} & -- \\
-Mã gốc (nhóm chạy lại) & \dien{.} & \dien{.} & \dien{.} \\
-Cài đặt của nhóm & \dien{.} & \dien{.} & \dien{.} \\
+Pretrain AE & SDAE từng lớp & End-to-end, không nhiễu; số epoch và optimizer khác nhau theo tập & End-to-end, Adam, 200 epoch \\
+\addlinespace
+$\Lr$ & Tổng bình phương & \texttt{mse}: trung bình theo chiều & Trung bình theo chiều \\
+\addlinespace
+Thứ tự mini-batch & Không nêu & Lần lượt, không xáo trộn & Như mã gốc \\
+\addlinespace
+Optimizer của DEC & Không nêu & SGD, $\lambda=0.01$, momentum 0.9 & Như mã gốc \\
+\addlinespace
+MaxIter & Không nêu & 20\,000 & Như mã gốc \\
+\addlinespace
+NMI & Không nêu & scikit-learn bản 2017 & scikit-learn 1.6.1 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\dien{Nếu chạy lại mã gốc trên ít nhất một tập: thêm kết quả (ACC, NMI, ARI) vào đây và so với dòng IDEC ở Bảng~\ref{tab:ketquachinh}. Nếu không chạy: ghi rõ lý do.}
 
 % ======================================================================
 \subsection{Ablation study}
 \label{sec:ablation}
 
-\huongdan{Với mỗi ablation, viết theo thứ tự: câu hỏi, thay đổi đúng một yếu tố nào, kết quả, kết luận. Nêu rõ phần nào không có trong bài báo, vì đề yêu cầu ít nhất một ablation tự thiết kế. Số liệu: \texttt{results/ablation\_summary.csv}. Dòng chỉ chạy một seed thì không kết luận từ chênh lệch nhỏ.}
-
-Nhóm khảo sát bốn yếu tố, mỗi yếu tố trả lời một câu hỏi:
+Nhóm khảo sát bốn yếu tố, mỗi yếu tố trả lời một câu hỏi. Yếu tố A và B có trong bài báo dưới dạng khác (bài chỉ quét $\gamma$ trên MNIST và chỉ nêu bằng lời thí nghiệm $\gamma=0$); C và D do nhóm tự thiết kế.
 \begin{itemize}
-\item \textbf{A. Trọng số $\gamma$.} \dien{Câu hỏi. Bài báo chỉ quét $\gamma$ trên MNIST, nhóm mở rộng sang hai tập còn lại.}
-\item \textbf{B. Bỏ $\Lr$.} \dien{Câu hỏi. Chỉ bỏ $\Lr$ và giữ nguyên $\gamma$, optimizer.}
-\item \textbf{C. Cùng optimizer.} \dien{Câu hỏi. Cho IDEC dùng optimizer của DEC để tách ảnh hưởng của $\Lr$ khỏi optimizer.}
-\item \textbf{D. Khởi tạo tâm cụm.} \dien{Câu hỏi. Thay k-means bằng khởi tạo ngẫu nhiên, nối với Mục~\ref{sec:lythuyet}.}
+\item \textbf{A. Trọng số $\gamma$.} $\gamma=0.1$ có phải giá trị tốt chung cho mọi tập không? Quét $\gamma\in\{0.01, 0.05, 0.1, 0.5, 1\}$ trên cả ba tập, giữ nguyên optimizer của IDEC.
+\item \textbf{B. Bỏ $\Lr$.} $\Lr$ đóng góp bao nhiêu khi mọi thứ khác giữ nguyên? Đặt trọng số của $\Lr$ bằng 0, giữ $\gamma=0.1$ và optimizer của IDEC.
+\item \textbf{C. Cùng optimizer (tự thiết kế).} IDEC có còn hơn DEC khi hai bên dùng chung optimizer không? Cho IDEC dùng optimizer của DEC (SGD, $\lambda=0.01$, momentum 0.9) với $\gamma=0.1$ và $\gamma=1$.
+\item \textbf{D. Khởi tạo tâm cụm (tự thiết kế).} IDEC phụ thuộc vào khởi tạo k-means đến mức nào? Thay k-means bằng cách chọn ngẫu nhiên $K$ điểm làm tâm, mỗi cách chạy 3 seed.
 \end{itemize}
+Mọi cấu hình dùng autoencoder pretrain với seed 0, nên khác biệt chỉ đến từ giai đoạn phân cụm. A, B, C chạy một seed; vì độ lệch chuẩn giữa các seed ở Bảng~\ref{tab:ketquachinh} lên đến 1.6 điểm, nhóm coi chênh lệch dưới khoảng 1 điểm là không phân biệt được.
 
 \begin{table*}[t]
-\caption{Kết quả ablation (\%). \dien{Ghi số seed của từng nhóm dòng}}
+\caption{Kết quả ablation (\%). Các dòng mốc, A, B, C chạy 1 seed; D là trung bình qua 3 seed (độ lệch chuẩn ở phần thảo luận). $^\dagger$$\gamma$ tốt nhất: MNIST 0.05, USPS 0.01, REUTERS-10K 1}
 \label{tab:ablation}
 \centering
 \footnotesize
@@ -210,48 +232,48 @@ Nhóm khảo sát bốn yếu tố, mỗi yếu tố trả lời một câu hỏ
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
 & Cấu hình & ACC & NMI & ARI & ACC & NMI & ARI & ACC & NMI & ARI \\
 \midrule
-& IDEC, $\gamma=0.1$ (mốc so sánh) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-& DEC (cấu hình gốc) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+& IDEC, $\gamma=0.1$ (mốc so sánh) & 82.00 & 83.44 & 76.97 & 78.17 & 80.92 & 73.32 & 63.91 & 38.75 & 40.49 \\
+& DEC (cấu hình gốc) & 82.53 & 85.59 & 78.60 & 78.07 & 79.59 & 71.77 & 66.66 & 45.46 & 45.63 \\
 \midrule
-A & IDEC, $\gamma$ tốt nhất (\dien{giá trị}) & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-B & Bỏ $\Lr$, $\gamma=0.1$ & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-C & IDEC, $\gamma=0.1$, optimizer của DEC & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-C & IDEC, $\gamma=1$, optimizer của DEC & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-D & Khởi tạo k-means & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
-D & Khởi tạo ngẫu nhiên & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} & \dien{.} \\
+A & IDEC, $\gamma$ tốt nhất$^\dagger$ & 82.98 & 85.23 & 78.38 & 78.47 & 81.75 & 73.89 & 66.12 & 44.86 & 44.56 \\
+B & Bỏ $\Lr$, $\gamma=0.1$ & 77.61 & 75.00 & 68.83 & 76.91 & 79.47 & 71.66 & 66.74 & 45.86 & 45.71 \\
+C & IDEC, $\gamma=0.1$, optimizer của DEC & 78.98 & 77.30 & 70.96 & 73.56 & 71.18 & 62.27 & 64.45 & 36.12 & 39.84 \\
+C & IDEC, $\gamma=1$, optimizer của DEC & 82.80 & 85.35 & 78.39 & 78.32 & 80.13 & 72.44 & 65.02 & 37.55 & 40.87 \\
+D & Khởi tạo k-means & 82.12 & 83.46 & 76.96 & 78.27 & 81.19 & 73.61 & 57.22 & 25.91 & 27.08 \\
+D & Khởi tạo ngẫu nhiên & 58.25 & 58.01 & 46.21 & 63.88 & 67.54 & 54.63 & 50.43 & 17.11 & 15.49 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
+\begin{figure*}[t]
+\centering
+\hinh{0.32\textwidth}{figures/mnist_gamma.png}\hfill
+\hinh{0.32\textwidth}{figures/usps_gamma.png}\hfill
+\hinh{0.32\textwidth}{figures/reuters10k_gamma.png}
+\caption{Ảnh hưởng của $\gamma$ đến IDEC trên MNIST, USPS và REUTERS-10K (trái sang phải). Đường liền: IDEC; đường nét đứt: DEC cấu hình gốc. USPS sụp ở $\gamma=1$; REUTERS-10K sụp ở $\gamma\le0.05$.}
+\label{fig:gamma}
+\end{figure*}
+
 Bảng~\ref{tab:ablation} tổng hợp kết quả và Hình~\ref{fig:gamma} cho thấy ảnh hưởng của $\gamma$.
 
-\begin{figure}[t]
-\centering
-\hinh{\linewidth}{../results/figures/mnist_gamma.png}
-\caption{Ảnh hưởng của $\gamma$ đến kết quả của IDEC trên MNIST.}
-\label{fig:gamma}
-\end{figure}
+\textbf{A.} $\gamma=0.1$ không phải giá trị tốt chung: $\gamma$ tốt nhất là 0.05 trên MNIST, 0.01 trên USPS và 1 trên REUTERS-10K. Có hai kiểu thất bại. Trên USPS với $\gamma=1$, IDEC sụp về một cụm (ACC 20.7\%, ARI 0) vì $\gamma\lambda=0.1$ quá lớn, cùng cơ chế với DEC ở Mục~\ref{sec:sailech}. Trên REUTERS-10K với $\gamma\le0.05$, IDEC cũng sụp (ACC 43.8\%, đúng bằng tỉ lệ lớp lớn nhất, NMI 0): tâm cụm chỉ nhận gradient từ $\gamma\Lc$ nên gần như đứng yên, trong khi encoder vẫn bị $\Lr$ kéo đi với bước SGD lớn, embedding trôi khỏi các tâm và cuối cùng rơi hết vào một cụm. Trên MNIST thì ngược lại, $\gamma$ nhỏ không làm IDEC tiến về AE+k-means như bài nhận định ($\gamma=0.01$ vẫn đạt ACC 82.9\% và NMI cao nhất 87.5\%). Nhóm cho rằng nguyên nhân là MNIST dùng Adam: Adam chuẩn hóa độ lớn gradient theo từng tham số, nên nhân $\Lc$ với hằng số nhỏ không làm tâm cụm cập nhật chậm đi. Hình 4 của bài dùng SGD, nơi $\gamma$ có tác dụng thật.
 
-\textbf{A.} \dien{Kết quả và kết luận về $\gamma$.}
+\textbf{B.} Bỏ $\Lr$ nhưng giữ nguyên mọi thứ khác là phép so sánh sạch nhất về vai trò của $\Lr$. Trên MNIST, ACC giảm 4.4 điểm và NMI giảm 8.4 điểm; trên USPS, ACC giảm 1.3 điểm. Như vậy trên dữ liệu ảnh, $\Lr$ có đóng góp thật, đúng với luận điểm chính của bài. Trên REUTERS-10K thì ngược lại: bỏ $\Lr$ làm ACC \emph{tăng} 2.8 điểm và NMI tăng 7.1 điểm. Với dữ liệu văn bản thưa, việc buộc $z$ dựng lại được toàn bộ vector tf-idf dường như cản trở việc phân cụm theo chủ đề, phù hợp với giả định ``yếu tố giúp dựng lại cũng giúp phân cụm'' ở Bảng~\ref{tab:giadinh} không còn đúng.
 
-\textbf{B.} \dien{Kết quả và kết luận về $\Lr$.}
+\textbf{C.} Khi IDEC dùng chung optimizer với DEC và $\gamma=1$, IDEC chỉ hơn DEC 0.27 điểm ACC trên MNIST và 0.25 điểm trên USPS, dưới ngưỡng phân biệt được; trên REUTERS-10K, IDEC kém hơn 1.6 điểm. Mức hơn 1.5--2 điểm ACC mà bài báo báo cáo vì vậy không được tái hiện. Kết hợp với B, kết luận là: $\Lr$ giúp ích khi giữ nguyên optimizer của IDEC, nhưng một DEC được tối ưu đúng cấu hình gốc đã đạt mức tương đương, nên phần lớn khoảng cách giữa IDEC và DEC trong Bảng 2 của bài có thể đến từ cách chọn siêu tham số. Với $\gamma=0.1$ và optimizer của DEC, IDEC kém hẳn (MNIST 79.0\%, USPS 73.6\%), vì bước đi thực tế của $\Lc$ chỉ còn $\gamma\lambda=10^{-3}$. Cả hai trường hợp đều ủng hộ đề xuất ở Mục~\ref{sec:hanche} rằng nên khuyến nghị theo $\gamma\lambda$: các cấu hình chạy ổn với SGD đều có $\gamma\lambda$ quanh $10^{-2}$.
 
-\textbf{C.} \dien{Kết quả và kết luận về optimizer.}
+\textbf{D.} Khởi tạo ngẫu nhiên làm ACC giảm 24 điểm trên MNIST ($58.3\pm5.8\%$ so với $82.1\pm0.2\%$), 14 điểm trên USPS ($63.9\pm2.4\%$ so với $78.3\pm0.1\%$) và tăng độ dao động lên hàng chục lần. Điều này phù hợp với hai mệnh đề ở Mục~\ref{sec:lythuyet}: $P$ chỉ làm sắc dự đoán hiện tại (Mệnh đề~\ref{md:lamsac}), nên khởi tạo sai thì $\Lc$ củng cố cái sai thay vì sửa nó; và vì hàm mục tiêu có nghiệm tầm thường (Mệnh đề~\ref{md:tamthuong}), IDEC chỉ cho kết quả có ích khi xuất phát từ một khởi tạo tốt. Trên REUTERS-10K, ngay cả khởi tạo k-means cũng có 1/3 seed sụp về một cụm (seed 2), nên kết quả trung bình là $57.2\pm9.5\%$; bỏ seed đó thì ACC khoảng 64\%.
 
-\textbf{D.} \dien{Kết quả và kết luận về khởi tạo.}
-
-\dien{Đoạn chốt: thành phần nào quan trọng nhất, và điều đó ủng hộ hay bác bỏ nhận định nào của bài báo.}
+\textbf{Tổng kết.} Thành phần quan trọng nhất là khởi tạo bằng k-means trên một embedding đủ tốt, tiếp theo là bước đi thực tế $\gamma\lambda$ của tín hiệu phân cụm. $\Lr$ có ích trên dữ liệu ảnh nhưng mức đóng góp nhỏ khi so sánh công bằng, và có hại trên dữ liệu văn bản. Kết quả ủng hộ nhận định của bài rằng $\Lr$ giúp tránh làm méo không gian nhúng, nhưng không ủng hộ kết luận rằng IDEC vượt trội DEC một cách nhất quán.
 
 % ======================================================================
 \subsection{Thực nghiệm trên tập dữ liệu mới}
 \label{sec:dulieumoi}
 
-\huongdan{Lý do chọn Fashion-MNIST, cấu hình dùng lại từ MNIST, số seed. Số liệu: \texttt{results/newdata\_fashion\_mnist\_summary.csv} và \texttt{results/newdata\_fashion\_mnist\_internal\_summary.csv}. Phải trả lời: phương pháp có hoạt động tốt ngoài phạm vi tác giả đã thử không?}
-
-\dien{Lý do chọn tập và thiết lập.} Kết quả nằm ở Bảng~\ref{tab:dulieumoi}.
+Nhóm chọn Fashion-MNIST \cite{fashion} vì tập này có cùng kích thước và định dạng với MNIST (70\,000 ảnh xám $28\times28$, 10 lớp) nhưng khó hơn: nhiều lớp quần áo có hình dáng tổng thể giống nhau và chỉ khác ở chi tiết. Nhờ vậy có thể dùng lại nguyên cấu hình của MNIST mà không chỉnh siêu tham số, đúng tình huống thực tế khi không có nhãn để tinh chỉnh. Mỗi phương pháp chạy 3 seed, mỗi seed pretrain một autoencoder riêng. Kết quả nằm ở Bảng~\ref{tab:dulieumoi}.
 
 \begin{table}[t]
-\caption{Kết quả trên Fashion-MNIST (\%), trung bình $\pm$ độ lệch chuẩn qua \dien{số} seed}
+\caption{Kết quả trên Fashion-MNIST (\%), trung bình $\pm$ độ lệch chuẩn qua 3 seed}
 \label{tab:dulieumoi}
 \centering
 \footnotesize
@@ -259,18 +281,20 @@ Bảng~\ref{tab:ablation} tổng hợp kết quả và Hình~\ref{fig:gamma} cho
 \toprule
 Phương pháp & ACC & NMI & ARI \\
 \midrule
-k-means & \dien{.} & \dien{.} & \dien{.} \\
-AE+k-means & \dien{.} & \dien{.} & \dien{.} \\
-DEC & \dien{.} & \dien{.} & \dien{.} \\
-IDEC & \dien{.} & \dien{.} & \dien{.} \\
+k-means & $50.12\pm3.59$ & $51.78\pm0.78$ & $36.07\pm1.71$ \\
+AE+k-means & $47.79\pm0.92$ & $55.91\pm0.22$ & $38.55\pm0.39$ \\
+DEC & $50.53\pm0.52$ & $\mathbf{59.01}\pm0.82$ & $\mathbf{41.09}\pm0.50$ \\
+IDEC & $\mathbf{52.00}\pm1.40$ & $58.81\pm1.17$ & $40.82\pm0.94$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Vì thực tế thường không có nhãn, Bảng~\ref{tab:noitai} báo cáo thêm ba độ đo không cần nhãn, tính trên embedding của từng mô hình. \dien{Các độ đo này có cùng chiều với ACC và NMI không? Lưu ý mỗi mô hình có không gian embedding riêng nên so sánh trực tiếp cần thận trọng.}
+IDEC có ACC cao nhất, hơn DEC 1.5 điểm, nhưng mức này chỉ khoảng một lần độ lệch chuẩn, còn NMI và ARI của hai phương pháp gần như bằng nhau. So với AE+k-means, DEC và IDEC tăng 3 điểm NMI và 3--4 điểm ACC, ít hơn hẳn so với trên MNIST (khoảng 4--5 điểm ACC và 7--10 điểm NMI). AE+k-means có ACC thấp hơn k-means trên dữ liệu gốc nhưng NMI và ARI cao hơn: ACC chỉ đếm điểm đúng sau khi ghép cụm với lớp, còn NMI và ARI xét toàn bộ cấu trúc phân hoạch, nên khi các cụm còn lẫn nhiều thì các độ đo có thể xếp hạng khác nhau.
+
+Vì thực tế thường không có nhãn, Bảng~\ref{tab:noitai} báo cáo thêm ba độ đo không cần nhãn, tính trên embedding của chính mô hình đó. Kết quả gây hiểu nhầm: Silhouette khoảng 0.94 và Davies--Bouldin khoảng 0.08 nghĩa là các cụm gần như hoàn hảo, trong khi ACC chỉ khoảng 50\%. DEC còn được điểm tốt hơn IDEC ở cả ba độ đo dù ACC thấp hơn. Nguyên nhân là $\Lc$ kéo mọi điểm dồn sát về tâm cụm đã được gán (Mệnh đề~\ref{md:lamsac}), nên đo trên chính không gian đó thì cụm nào cũng gọn, kể cả khi gán sai. DEC không có $\Lr$ giữ lại nên co cụm mạnh hơn. Hệ quả là không thể dùng các độ đo này trên embedding của DEC hay IDEC để đánh giá chất lượng hay để chọn $\gamma$ khi không có nhãn. Đây cũng là bằng chứng thực nghiệm cho nhận định ở Mục~\ref{sec:gioithieu}: người dùng chỉ thấy các cụm ngày càng gọn trong khi lỗi gán sai đang được củng cố.
 
 \begin{table}[t]
-\caption{Độ đo không cần nhãn trên Fashion-MNIST ($\uparrow$: lớn tốt hơn, $\downarrow$: nhỏ tốt hơn)}
+\caption{Độ đo không cần nhãn trên Fashion-MNIST, tính trên embedding của từng mô hình, trung bình qua 3 seed ($\uparrow$: lớn tốt hơn, $\downarrow$: nhỏ tốt hơn)}
 \label{tab:noitai}
 \centering
 \footnotesize
@@ -278,17 +302,19 @@ Vì thực tế thường không có nhãn, Bảng~\ref{tab:noitai} báo cáo th
 \toprule
 Phương pháp & Silhouette $\uparrow$ & Davies--Bouldin $\downarrow$ & Calinski--Harabasz $\uparrow$ \\
 \midrule
-DEC & \dien{.} & \dien{.} & \dien{.} \\
-IDEC & \dien{.} & \dien{.} & \dien{.} \\
+DEC & $0.945\pm0.002$ & $0.076\pm0.007$ & $2.84\times10^{6}$ \\
+IDEC & $0.938\pm0.006$ & $0.082\pm0.008$ & $2.59\times10^{6}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\hinh{\linewidth}{../results/figures/fashion_mnist_tsne_seed0.png}
-\caption{Embedding của IDEC trên Fashion-MNIST (seed 0). \dien{Mô tả từng khung theo hình thật.}}
+\hinh{\textwidth}{figures/fashion_mnist_tsne_seed0.png}
+\caption{IDEC trên Fashion-MNIST (seed 0). Trái và giữa: embedding chiếu bằng t-SNE, tô màu theo nhãn thật và theo cụm. Phải: ma trận nhầm lẫn sau khi ghép cụm với lớp bằng thuật toán Hungarian, chuẩn hóa theo từng dòng.}
 \label{fig:fashion}
-\end{figure}
+\end{figure*}
 
-Hình~\ref{fig:fashion} cho thấy \dien{những loại nào hay bị gộp nhầm và vì sao}. \dien{Kết luận: IDEC có tổng quát hóa được không, giả định nào ở Bảng~\ref{tab:giadinh} bị vi phạm?}
+Ma trận nhầm lẫn ở Hình~\ref{fig:fashion} cho thấy các lớp có hình dáng riêng được tách tốt: Trouser (khoảng 90\%), T-shirt/top (khoảng 80\%) và Sneaker (khoảng 75\%). Shirt gần như không có cụm riêng mà bị chia vào cụm của T-shirt/top, Pullover và Coat; Pullover và Coat cũng lẫn vào nhau. Ba loại giày lẫn nhau: Sandal bị chia giữa cụm Sneaker và Ankle boot, Ankle boot bị chia đôi. Dress bị gộp vào cụm của Trouser, còn Bag bị tách thành hai cụm. Các cặp bị nhầm đều là những lớp giống nhau về hình dáng tổng thể và chỉ khác ở chi tiết nhỏ như cổ áo, khóa kéo hay quai giày. Autoencoder học để dựng lại ảnh nên ưu tiên hình dáng và độ sáng, không ưu tiên các chi tiết phân biệt đó.
+
+Tóm lại, IDEC chạy được trên dữ liệu mới với nguyên cấu hình của MNIST và vẫn nhỉnh hơn các phương pháp khác về ACC, nhưng mức cải thiện nhỏ. Giới hạn chính nằm ở biểu diễn của autoencoder chứ không ở bước phân cụm. Hai giả định trong Bảng~\ref{tab:giadinh} bị vi phạm rõ: ``yếu tố giúp dựng lại cũng giúp phân cụm'' (các lớp chỉ khác ở chi tiết bị gộp) và ``khởi tạo k-means phần lớn là đúng'' (AE+k-means chỉ đạt khoảng 48\% ACC, nên tự huấn luyện bắt đầu từ một khởi tạo sai nhiều).
