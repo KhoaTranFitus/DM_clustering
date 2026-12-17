@@ -9,6 +9,7 @@ Mỗi hàm trả về:
     x: mảng numpy float32, kích thước (n_mẫu, n_đặc_trưng)
     y: mảng numpy int, nhãn thật (chỉ dùng để ĐÁNH GIÁ, không dùng khi huấn luyện)
 """
+import hashlib
 import os
 
 import numpy as np
@@ -114,3 +115,23 @@ def load_dataset(name, data_dir="data", n_samples=None, seed=0):
 
     print(f"[{name}] x: {x.shape}, số cụm thật: {len(np.unique(y))}")
     return x, y
+
+
+def content_sha256(x, y):
+    """SHA-256 của nội dung dữ liệu (mảng x dạng float32 và nhãn y dạng int64).
+
+    Tính trên nội dung mảng thay vì trên file .npz, vì file nén lưu kèm thời điểm ghi
+    nên cùng dữ liệu vẫn có thể cho mã băm file khác nhau.
+    """
+    h = hashlib.sha256()
+    h.update(np.ascontiguousarray(x, dtype=np.float32).tobytes())
+    h.update(np.ascontiguousarray(y, dtype=np.int64).tobytes())
+    return h.hexdigest()
+
+
+if __name__ == "__main__":
+    # In kích thước và SHA-256 của các tập đã lưu trong data/:  python -m src.data
+    import glob
+    for path in sorted(glob.glob(os.path.join("data", "*.npz"))):
+        d = np.load(path)
+        print(f"{os.path.basename(path):<22} x {d['x'].shape}  sha256 {content_sha256(d['x'], d['y'])}")

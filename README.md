@@ -8,7 +8,8 @@ File bài báo: [`paper/`](paper/)
 
 | Họ tên | MSSV | Công việc |
 |---|---|---|
-| | | |
+| Lại Minh Thông | 24127127| Phần A (giới thiệu, phương pháp, phê bình), báo cáo  |
+| Trần Đình Khoa  | 24127426 | cài đặt src/, notebook 01–03, chạy thí nghiệm, W&B |
 
 ## Cấu trúc
 
@@ -28,15 +29,35 @@ File bài báo: [`paper/`](paper/)
 
 ## Notebook và kết quả
 
-| Thí nghiệm | Notebook | Colab | W&B |
-|---|---|---|---|
-| Kết quả chính | `notebooks/01_main_results.ipynb` | | |
-| Ablation | `notebooks/02_ablation.ipynb` | | |
-| Dữ liệu mới | `notebooks/03_new_dataset.ipynb` | | |
+Molab đang yêu cầu chờ duyệt (waitlist) với tài khoản mới, nên theo hướng dẫn của thầy trên kênh
+môn học (06/12) nhóm không dùng Molab. Notebook mở được trực tiếp trên **Colab** (link bên dưới,
+ô đầu tiên tự nhận biết môi trường). Các lần chạy chính thức được thực hiện trên **Kaggle** (GPU T4)
+vì thời gian GPU dài hơn; trang Kaggle lưu đầy đủ output, log và thời gian chạy của phiên bản đã chạy.
 
-Project W&B:
+| Thí nghiệm | Notebook | Colab | Kaggle (bản đã chạy) | Run trên W&B |
+|---|---|---|---|---|
+| Kết quả chính (3 tập × 3 seed) | [`01_main_results.ipynb`](notebooks/01_main_results.ipynb) | [mở](https://colab.research.google.com/github/KhoaTranFitus/DM_clustering/blob/main/notebooks/01_main_results.ipynb) | [notbook-1](https://www.kaggle.com/code/trandinhkhoa/notbook-1) | `main-{tập}-seed{0,1,2}`, `main-summary` |
+| Ablation (γ, bỏ L_r, optimizer, khởi tạo) | [`02_ablation.ipynb`](notebooks/02_ablation.ipynb) | [mở](https://colab.research.google.com/github/KhoaTranFitus/DM_clustering/blob/main/notebooks/02_ablation.ipynb) | [notebook2](https://www.kaggle.com/code/trandinhkhoa/notebook2) | `ablation-{tập}-seed0`, `ablation-summary` |
+| Dữ liệu mới (Fashion-MNIST, 3 seed) | [`03_new_dataset.ipynb`](notebooks/03_new_dataset.ipynb) | [mở](https://colab.research.google.com/github/KhoaTranFitus/DM_clustering/blob/main/notebooks/03_new_dataset.ipynb) | [notebook3](https://www.kaggle.com/code/trandinhkhoa/notebook3) | `newdata-fashion_mnist-seed{0,1,2}`, `newdata-summary` |
+
+Project W&B (công khai): https://wandb.ai/khoatrann-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/idec-clustering
+
+Mỗi run trên W&B lưu cấu hình (siêu tham số của tập dữ liệu), seed, đường cong ACC/NMI/ARI trong lúc
+huấn luyện DEC và IDEC, bảng kết quả cuối và hình t-SNE.
 
 ## Cách chạy
+
+**Trên Kaggle (cách nhóm đã dùng):**
+1. Tạo notebook mới → File → Import Notebook → chọn file trong `notebooks/` (từ GitHub hoặc từ máy).
+2. Ở cột bên phải: Accelerator chọn GPU (T4 hoặc P100), bật Internet.
+3. Add-ons → Secrets: thêm `WANDB_API_KEY` (lấy ở wandb.ai/authorize) và bật cho notebook.
+   Không có secret thì đặt `USE_WANDB = False`.
+4. Riêng notebook 02: Input → Add Input → chọn output của notebook 01 để dùng lại AE đã pretrain
+   (ô thứ hai tự chép các file `.pt` vào `results/weights/`). Không gắn thì notebook tự pretrain lại, chậm hơn khoảng 15 phút.
+5. Save Version → Save & Run All. Ô đầu tiên tự clone repo, `git pull` bản mới nhất và cài `wandb`.
+
+Thời gian chạy trên GPU T4: notebook 01 khoảng 50 phút, notebook 02 khoảng 50 phút
+(khi đã có AE pretrain), notebook 03 khoảng <!-- ĐIỀN: xem thời gian chạy trên trang Kaggle --> phút.
 
 **Trên Colab:** mở notebook, chọn Runtime → Change runtime type → GPU, rồi Run all.
 Ô đầu tiên tự tải repo và cài thư viện.
@@ -60,14 +81,21 @@ Thứ tự chạy:
 
 ## Dữ liệu
 
-Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu, lưu ở `data/` (không đưa lên git).
+Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu, rồi lưu thành `data/{tên}.npz`
+(không đưa lên git). Chi tiết cách dựng từng tập: [`data/README.md`](data/README.md).
 
-| Tập | Nguồn | Kích thước |
-|---|---|---|
-| MNIST | OpenML `mnist_784` v1 | 70000 × 784 |
-| USPS | OpenML `USPS` v1 | 9298 × 256 |
-| REUTERS-10K | `sklearn.datasets.fetch_rcv1` | 10000 × 2000 |
-| Fashion-MNIST | OpenML `Fashion-MNIST` v1 | 70000 × 784 |
+| Tập | Nguồn | Kích thước | SHA-256 (nội dung x, y) |
+|---|---|---|---|
+| MNIST | OpenML `mnist_784` v1 | 70000 × 784 | b90e833b821ecfe68a7596e1b1d6d836acfa4204d250bce192c47d713a654820 |
+| USPS | OpenML `USPS` v1 | 9298 × 256 | 1399109988924f04f27216a29d2472c4e5cc2cf6cdb990af652a70179b6b2998 |
+| REUTERS-10K | dựng lại từ `sklearn.datasets.fetch_rcv1` (xem `data/README.md`) | 10000 × 2000 | 8073325b5d9b38e372943d8c7236e8706cc023ba52b964e56604fbd9464c28da |
+| Fashion-MNIST | OpenML `Fashion-MNIST` v1 | 70000 × 784 | 0c49509924ed350db8bfd2c882288460157040ae7aff47ae4a3315c098f115c3 |
+
+Bản sao REUTERS-10K đã dựng sẵn: <!-- ĐIỀN link Kaggle Dataset -->
+
+Mã SHA-256 được tính trên nội dung mảng (`x` dạng float32, `y` dạng int64), không tính trên file `.npz`,
+vì file nén lưu kèm thời điểm ghi nên cùng dữ liệu vẫn có thể cho mã băm file khác nhau.
+Kiểm tra lại bằng lệnh `python -m src.data` (in mã băm của mọi file trong `data/`).
 
 ## Siêu tham số (xem `src/utils.py`)
 
