@@ -57,7 +57,7 @@ huấn luyện DEC và IDEC, bảng kết quả cuối và hình t-SNE.
 5. Save Version → Save & Run All. Ô đầu tiên tự clone repo, `git pull` bản mới nhất và cài `wandb`.
 
 Thời gian chạy trên GPU T4: notebook 01 khoảng 50 phút, notebook 02 khoảng 50 phút
-(khi đã có AE pretrain), notebook 03 khoảng <!-- ĐIỀN: xem thời gian chạy trên trang Kaggle --> phút.
+(khi đã có AE pretrain), notebook 03 khoảng 40 phút.
 
 **Trên Colab:** mở notebook, chọn Runtime → Change runtime type → GPU, rồi Run all.
 Ô đầu tiên tự tải repo và cài thư viện.
@@ -91,7 +91,7 @@ Dữ liệu được tải tự động qua scikit-learn khi chạy lần đầu
 | REUTERS-10K | dựng lại từ `sklearn.datasets.fetch_rcv1` (xem `data/README.md`) | 10000 × 2000 | 8073325b5d9b38e372943d8c7236e8706cc023ba52b964e56604fbd9464c28da |
 | Fashion-MNIST | OpenML `Fashion-MNIST` v1 | 70000 × 784 | 0c49509924ed350db8bfd2c882288460157040ae7aff47ae4a3315c098f115c3 |
 
-Bản sao REUTERS-10K đã dựng sẵn: <!-- ĐIỀN link Kaggle Dataset -->
+Bản sao REUTERS-10K đã dựng sẵn: https://www.kaggle.com/datasets/trandinhkhoa/reuters10k
 
 Mã SHA-256 được tính trên nội dung mảng (`x` dạng float32, `y` dạng int64), không tính trên file `.npz`,
 vì file nén lưu kèm thời điểm ghi nên cùng dữ liệu vẫn có thể cho mã băm file khác nhau.
