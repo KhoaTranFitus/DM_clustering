@@ -1,13 +1,9 @@
-% Phụ trách: Thông. Viết sau cùng, khi Khoa đã chốt số liệu ở Mục IV.
-\phutrach{Thông}{Khoảng nửa trang (200--250 từ). Viết sau cùng, lấy số liệu từ Mục~\ref{sec:thucnghiem}.}
+% Phụ trách: Thông. Số liệu lấy từ Mục IV; nếu Khoa đổi số thì sửa lại ở đây.
+\phutrach{Thông}{Đã viết xong. Số liệu lấy từ Mục~\ref{sec:thucnghiem}.}
 
 \begin{abstract}
-\dien{1--2 câu: bài toán phân cụm sâu và vấn đề của DEC mà IDEC giải quyết.}
-\dien{1--2 câu: ý tưởng của IDEC, giữ decoder và tối ưu $L=\Lr+\gamma\Lc$.}
-\dien{2 câu: nhóm cài đặt lại bằng gì, trên những tập nào, bao nhiêu seed, so với phương pháp nào.}
-\dien{2--3 câu: kết quả chính kèm số, gồm ACC của IDEC và DEC, độ lệch so với bài báo, chỗ nào khớp và chỗ nào không khớp.}
-\dien{1--2 câu: phát hiện từ ablation và từ tập dữ liệu mới.}
-\dien{1 câu: kết luận quan trọng nhất.}
+\boldmath % để ký hiệu toán cũng in đậm như phần chữ (mẫu IEEE)
+Phân cụm sâu học đồng thời biểu diễn của dữ liệu và phép gán cụm. DEC, một phương pháp tiêu biểu, bỏ decoder sau khi pretrain, nên không gian nhúng có thể bị bóp méo trong lúc mô hình tự huấn luyện. IDEC khắc phục bằng cách giữ lại decoder và tối ưu đồng thời loss tái tạo và loss phân cụm, $L=\Lr+\gamma\Lc$. Báo cáo này phân tích và tái hiện IDEC. Về lý thuyết, nhóm chứng minh ba tính chất mà bài báo không nêu, trong đó có việc tín hiệu phân cụm triệt tiêu tại ranh giới giữa hai cụm cùng kích thước. Về thực nghiệm, nhóm cài đặt lại IDEC và DEC bằng PyTorch, so sánh với k-means và AE+k-means trên MNIST, USPS và REUTERS-10K với ba seed. IDEC đạt ACC lần lượt 82.3\%, 78.8\% và 63.6\%, lệch $-$6.6\%, $+$3.6\% và $-$15.9\% so với bài báo. Cả IDEC và DEC đều có ACC cao hơn AE+k-means trên ba tập, nhưng ưu thế của IDEC so với DEC không được tái hiện: DEC đạt 83.5\%, 79.4\% và 67.9\%. Ablation cho thấy bỏ $\Lr$ làm ACC giảm 4.4 điểm trên MNIST nhưng tăng 2.8 điểm trên REUTERS-10K, còn thay khởi tạo k-means bằng khởi tạo ngẫu nhiên làm ACC trên MNIST giảm 24 điểm. Trên Fashion-MNIST, tập không có trong bài báo, IDEC đạt 52.0\% so với 50.5\% của DEC, mức chênh chỉ cỡ một độ lệch chuẩn. Trong các thí nghiệm của nhóm, chất lượng khởi tạo và độ lớn bước cập nhật của tín hiệu phân cụm ảnh hưởng đến kết quả nhiều hơn việc giữ hay bỏ decoder.
 \end{abstract}
 
 \begin{IEEEkeywords}

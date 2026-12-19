@@ -1,9 +1,17 @@
 % Phụ trách: Thông
 \subsection{Hướng phát triển}
-\phutrach{Thông}{Khoảng 1/3 trang. Không lặp lại Mục~\ref{sec:phebinh}: chọn hướng mà kết quả ở Mục~\ref{sec:thucnghiem} ủng hộ.}
+\label{sec:huongmo}
+\phutrach{Thông}{Đã viết xong. Số liệu lấy từ Mục~\ref{sec:thucnghiem}.}
 
-\dien{Hướng 1: làm gì tiếp, kết quả nào của nhóm cho thấy nên làm.}
+Mục~\ref{sec:phebinh} đề xuất ba hướng xuất phát từ việc đọc bài báo. Hai hướng dưới đây xuất phát từ kết quả chạy thực tế.
 
-\dien{Hướng 2: tương tự.}
+\textbf{Hướng 1: điều khiển bước đi của tín hiệu phân cụm và tự phát hiện sụp cụm.} Mục~\ref{sec:hanche} đề xuất nói về $\gamma\lambda$ thay vì riêng $\gamma$, nhưng kết quả trên USPS cho thấy như vậy vẫn chưa đủ. Hai cấu hình IDEC cùng có $\gamma\lambda=10^{-3}$ đạt ACC $78.5\%$ (momentum $0.99$) và $73.6\%$ (momentum $0.9$). Với momentum $\rho$, các bước cùng hướng cộng dồn thành khoảng $1/(1-\rho)$ lần, nên đại lượng hợp lý hơn là
+\begin{equation}
+\eta_c=\frac{\gamma\lambda}{1-\rho}.
+\label{eq:buocthuc}
+\end{equation}
+Trên USPS, hai cấu hình IDEC cùng có $\eta_c=0.1$ cho ACC gần như bằng nhau ($78.5\%$ và $78.3\%$), $\eta_c=0.01$ cho $73.6\%$, còn $\eta_c=10$ làm mô hình sụp về một cụm. Tuy vậy $\eta_c$ chưa phải quy tắc chung: trên REUTERS-10K, $\eta_c=10$ lại là giá trị tốt nhất trong lần quét $\gamma$, còn $\eta_c\le0.5$ với cùng optimizer đó thì sụp. Bước tiếp theo là quét $\eta_c$ cùng với bước đi của $\Lr$ trên nhiều tập và nhiều seed. Song song với đó, có thể phát hiện sụp cụm mà không cần nhãn: khi sụp, một $f_j$ chiếm gần hết $n$ mẫu, mà $f_j$ vốn đã được tính ở mỗi lần cập nhật $P$. Thuật toán có thể quay lại trạng thái trước đó và đổi $\eta_c$ khi gặp dấu hiệu này. Không nên dùng Silhouette trên embedding để chọn cấu hình, vì Bảng~\ref{tab:noitai} cho thấy độ đo này vẫn rất cao khi phân cụm sai.
 
-\dien{1--2 câu kết: nhóm đánh giá IDEC thế nào sau khi vừa đọc vừa tái hiện.}
+\textbf{Hướng 2: cải thiện biểu diễn ban đầu trước khi cải tiến loss.} Ba kết quả cùng chỉ về giai đoạn 1: khởi tạo ngẫu nhiên làm mất $24$ điểm ACC trên MNIST; trên REUTERS-10K, NMI của AE+k-means ($31.1\%$) thấp hơn cả k-means trên dữ liệu gốc ($43.1\%$), và IDEC ($37.2\%$) không bù lại được; trên Fashion-MNIST, AE+k-means chỉ đạt ACC $47.8\%$ và các lớp giống nhau về hình dáng bị gộp. Việc đầu tiên nên làm là pretrain theo từng lớp có nhiễu đúng như bài báo mô tả, để kiểm chứng giả thuyết ở Bảng~\ref{tab:nguyennhan}. Sau đó, với ảnh có thể pretrain bằng học tương phản \cite{cc} để embedding ít phụ thuộc vào các biến đổi không liên quan đến lớp, rồi giữ nguyên giai đoạn 2 để đo riêng phần đóng góp của biểu diễn.
+
+\textbf{Đánh giá chung.} Sau khi vừa đọc vừa tái hiện, nhóm cho rằng ý tưởng giữ decoder của IDEC đơn giản, có cơ sở và có ích trên dữ liệu ảnh khi các thiết lập khác giữ nguyên. Tuy nhiên, kết quả của nhóm không ủng hộ kết luận rằng IDEC luôn vượt DEC, và phương pháp vẫn phụ thuộc nhiều vào khởi tạo và siêu tham số, những thứ khó chọn khi không có nhãn.
