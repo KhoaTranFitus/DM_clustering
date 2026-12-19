@@ -41,7 +41,7 @@ rồi gán nhãn
 s_i=\arg\max_{j}\, q_{ij}.
 \label{eq:gannhan}
 \end{equation}
-Trong \eqref{eq:muctieu}, $\Lr$ đo sai số dựng lại dữ liệu và $\Lc$ đo độ lệch giữa phép phân cụm hiện tại với phiên bản ``chắc chắn hơn'' của chính nó; hai số hạng được định nghĩa ở \eqref{eq:lr} và \eqref{eq:lc}. Khi $\gamma=1$ và bỏ $\Lr$, ta thu được DEC; khi $\gamma\to0$, kết quả tiến về AE+k-means.
+Trong \eqref{eq:muctieu}, $\Lr$ đo sai số dựng lại dữ liệu và $\Lc$ đo độ lệch giữa phép phân cụm hiện tại với phiên bản ``chắc chắn hơn'' của chính nó; hai số hạng được định nghĩa ở \eqref{eq:lr} và \eqref{eq:lc}. Theo bài báo, khi $\gamma=1$ và bỏ $\Lr$ ta thu được DEC, còn khi $\gamma\to0$ kết quả tiến về AE+k-means. Mục~\ref{sec:ablation} cho thấy nhận định thứ hai còn phụ thuộc vào optimizer.
 
 \subsection{Kiến trúc và pipeline tổng thể}
 
@@ -239,7 +239,7 @@ Nếu mọi tâm cụm trùng nhau thì $\Lc=0$ với mọi encoder. Do đó, n�
 \end{menhde}
 \emph{Chứng minh.} Các tâm trùng nhau thì $u_{ij}$ không phụ thuộc $j$, nên $q_{ij}=1/K$, $f_j=n/K$ và $p_{ij}=1/K=q_{ij}$, suy ra $\Lc=0$. Vì $\Lc\ge0$ nên $L\ge\min\Lr$, và cấu hình trên đạt đúng cận này. \hfill$\square$
 
-\emph{Ý nghĩa.} Nghiệm tốt nhất theo nghĩa của hàm mục tiêu lại có thể là một phép phân cụm vô dụng. IDEC hoạt động được là nhờ xuất phát từ khởi tạo k-means tốt và đi những bước nhỏ tới một nghiệm \emph{địa phương} có ích, chứ không phải nhờ bản thân hàm mục tiêu. Đây cũng là lý do nhóm chọn cách khởi tạo tâm cụm làm đối tượng của ablation tự thiết kế.
+\emph{Ý nghĩa.} Nghiệm tốt nhất theo nghĩa của hàm mục tiêu lại có thể là một phép phân cụm vô dụng. IDEC hoạt động được là nhờ xuất phát từ khởi tạo k-means tốt và đi những bước nhỏ tới một nghiệm \emph{địa phương} có ích, chứ không phải nhờ bản thân hàm mục tiêu. Đây cũng là lý do nhóm chọn cách khởi tạo tâm cụm làm một trong hai ablation tự thiết kế; kết quả ở Mục~\ref{sec:ablation} phù hợp với nhận định này.
 
 \subsection{Độ phức tạp}
 \label{sec:dophuctap}

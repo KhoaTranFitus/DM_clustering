@@ -36,6 +36,11 @@
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.16}
 \usepackage[hidelinks]{hyperref}
+\usepackage{etoolbox}
+% IEEEtran mặc định in "Tóm tắt nội dung---" và "Từ khóa---"; đổi dấu gạch dài thành dấu hai chấm.
+% Muốn về đúng mẫu IEEE gốc thì xóa hai dòng \patchcmd dưới đây.
+\patchcmd{\abstract}{---}{: }{}{\PackageWarning{main}{Khong sua duoc abstract}}
+\patchcmd{\IEEEkeywords}{---}{: }{}{\PackageWarning{main}{Khong sua duoc IEEEkeywords}}
 
 % Tên tiếng Việt cho các thành phần
 \floatname{algorithm}{Thuật toán}
@@ -55,7 +60,7 @@
 % \nhaptrue : hiện nhãn người phụ trách và hướng dẫn viết.
 % \nhapfalse: ẩn hết, dùng khi xuất Report.pdf để nộp.
 \newif\ifnhap
-\nhaptrue
+\nhapfalse
 % \phutrach{người}{ghi chú ngắn}
 \newcommand{\phutrach}[2]{\ifnhap\par\noindent
   \fcolorbox{black!60}{yellow!25}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
@@ -74,11 +79,11 @@
 \title{Tái hiện IDEC: Phân cụm nhúng sâu cải tiến\\ với bảo toàn cấu trúc cục bộ}
 
 \author{%
-\IEEEauthorblockN{\dien{Họ tên của Thông}}
-\IEEEauthorblockA{MSSV: \dien{MSSV}\\ Môn Khai thác dữ liệu và ứng dụng}
+\IEEEauthorblockN{Lại Minh Thông}
+\IEEEauthorblockA{MSSV: 24127127\\ Môn Khai thác dữ liệu và ứng dụng}
 \and
-\IEEEauthorblockN{\dien{Họ tên của Khoa}}
-\IEEEauthorblockA{MSSV: \dien{MSSV}\\ Môn Khai thác dữ liệu và ứng dụng}}
+\IEEEauthorblockN{Trần Đình Khoa}
+\IEEEauthorblockA{MSSV: 24127426\\ Môn Khai thác dữ liệu và ứng dụng}}
 
 \maketitle
 
