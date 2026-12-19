@@ -180,7 +180,7 @@ Một sai lệch quan trọng xuất hiện trong lúc cài đặt. Bài báo vi
 
 \subsubsection{So sánh với mã gốc}
 \label{sec:magoc}
-Tác giả công bố mã Keras tại \url{https://github.com/XifengGuo/IDEC}; autoencoder pretrain được lấy từ mã DEC của cùng tác giả (\url{https://github.com/XifengGuo/DEC-keras}). Bảng~\ref{tab:magoc} đối chiếu những chi tiết mà bài báo không nêu hoặc nêu khác với mã. Có hai phát hiện đáng chú ý. Thứ nhất, mã gốc pretrain autoencoder \emph{end-to-end} chứ không theo từng lớp có nhiễu như bài mô tả, nghĩa là cách pretrain của nhóm gần với mã gốc hơn là với bài báo. Thứ hai, mã gốc tính $\Lr$ bằng hàm \texttt{mse} của Keras, tức trung bình theo số chiều. Điều này xác nhận suy luận ở hạn chế 5 (Mục~\ref{sec:hanche}): $\Lr$ thực tế đã được chia cho $d$, khác với công thức tổng bình phương trong bài. Cài đặt của nhóm dùng trung bình như mã gốc.
+Tác giả công bố mã Keras\footnote{\url{https://github.com/XifengGuo/IDEC}}; autoencoder pretrain được lấy từ mã DEC của cùng tác giả\footnote{\url{https://github.com/XifengGuo/DEC-keras}}. Bảng~\ref{tab:magoc} đối chiếu những chi tiết mà bài báo không nêu hoặc nêu khác với mã. Có hai phát hiện đáng chú ý. Thứ nhất, mã gốc pretrain autoencoder \emph{end-to-end} chứ không theo từng lớp có nhiễu như bài mô tả, nghĩa là cách pretrain của nhóm gần với mã gốc hơn là với bài báo. Thứ hai, mã gốc tính $\Lr$ bằng hàm \texttt{mse} của Keras, tức trung bình theo số chiều. Điều này xác nhận suy luận ở hạn chế 5 (Mục~\ref{sec:hanche}): $\Lr$ thực tế đã được chia cho $d$, khác với công thức tổng bình phương trong bài. Cài đặt của nhóm dùng trung bình như mã gốc.
 
 \begin{table}[t]
 \caption{Bài báo, mã gốc và cài đặt của nhóm ở các chi tiết dễ gây sai lệch}
