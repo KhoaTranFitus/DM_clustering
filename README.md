@@ -24,7 +24,9 @@ File bài báo: [`paper/`](paper/)
 │   ├── 01_main_results.ipynb   # so sánh k-means, AE+k-means, DEC, IDEC với bài báo (3 tập × 3 seed)
 │   ├── 02_ablation.ipynb       # đổi gamma, bỏ loss tái tạo, đổi cách khởi tạo (3 tập)
 │   └── 03_new_dataset.ipynb    # áp dụng lên Fashion-MNIST (3 seed, thêm độ đo không nhãn)
-└── results/          # bảng CSV và hình dùng trong báo cáo
+│── results/          # bảng CSV và hình dùng trong báo cáo
+├── Report.pdf        # báo cáo (IEEE, tiếng Việt)
+├── report/           # mã nguồn LaTeX của báo cáo
 ```
 
 ## Notebook và kết quả
