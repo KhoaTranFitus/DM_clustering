@@ -34,20 +34,23 @@ Mã nguồn, notebook, chạy thực nghiệm, W\&B & Khoa \\
 
 Project W\&B (công khai): \url{https://wandb.ai/khoatrann-tr-ng-i-h-c-khoa-h-c-t-nhi-n-hqg-hcm/idec-clustering}. Bảng~\ref{tab:wandb} ánh xạ mỗi kết quả với notebook, tên run và file kết quả trong thư mục \texttt{results/} của repo. Notebook 01 dùng $\texttt{\{tập\}}\in\{$\texttt{mnist}, \texttt{usps}, \texttt{reuters10k}$\}$. Mỗi run lưu cấu hình, seed, đường cong ACC, NMI, ARI trong lúc huấn luyện DEC và IDEC, bảng kết quả cuối và hình t-SNE. Mã nguồn và notebook: \url{https://github.com/KhoaTranFitus/DM_clustering}.
 
-\begin{table*}[t]
+% Bảng một cột (table, không phải table*): table* trong IEEEtran chỉ được đặt từ trang sau trở đi,
+% nên bị đẩy ra một trang riêng ở cuối báo cáo. Bảng một cột nằm ngay dưới đoạn văn.
+\begin{table}[!h]
 \caption{Ánh xạ kết quả, notebook và run trên W\&B}
 \label{tab:wandb}
 \centering
-\footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.0cm}c>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.8cm}c>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.95cm}@{}}
 \toprule
-Kết quả & NB & Tên run & File kết quả \\
+Kết quả & NB & Tên run trên W\&B & File trong \texttt{results/} \\
 \midrule
-Bảng~\ref{tab:ketquachinh}, Hình~\ref{fig:tsne} & 01 & \texttt{main-\{tập\}-seed\{0,1,2\}}, \texttt{main-summary} & \texttt{main\_summary.csv} \\
+Bảng~\ref{tab:ketquachinh},\newline Hình~\ref{fig:tsne} & 01 & \texttt{main-\{tập\}-seed\{0,1,2\}}\newline\texttt{main-summary} & \texttt{main\_summary.csv} \\
 \addlinespace
-Bảng~\ref{tab:ablation}, Hình~\ref{fig:gamma} & 02 & \texttt{ablation-\{tập\}-seed0}, \texttt{ablation-summary} & \texttt{ablation\_summary.csv} \\
+Bảng~\ref{tab:ablation},\newline Hình~\ref{fig:gamma} & 02 & \texttt{ablation-\{tập\}-seed0}\newline\texttt{ablation-summary} & \texttt{ablation\_summary.csv} \\
 \addlinespace
-Bảng~\ref{tab:dulieumoi}, \ref{tab:noitai}, Hình~\ref{fig:fashion} & 03 & \texttt{newdata-fashion\_mnist-seed\{0,1,2\}}, \texttt{newdata-summary} & \texttt{newdata\_fashion\_mnist\_*summary.csv} \\
+Bảng~\ref{tab:dulieumoi}, \ref{tab:noitai},\newline Hình~\ref{fig:fashion} & 03 & \texttt{newdata-fashion\_mnist-}\newline\texttt{seed\{0,1,2\}}\newline\texttt{newdata-summary} & \texttt{newdata\_fashion\_mnist\_}\newline\texttt{summary.csv},\newline\texttt{newdata\_fashion\_mnist\_}\newline\texttt{internal\_summary.csv} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
