@@ -23,23 +23,41 @@ def _to_int_labels(y):
 
 
 def _load_mnist(data_dir):
-    # 70000 ảnh chữ số viết tay 28x28 -> vector 784 chiều, chia 255 để về [0, 1]
+    """Tải MNIST từ OpenML (mnist_784, phiên bản 1).
+
+    70000 ảnh chữ số viết tay 28x28, trải phẳng thành vector 784 chiều và chia 255 để về [0, 1].
+
+    data_dir: thư mục cache của scikit-learn.
+    Trả về (x, y): x float32 kích thước (70000, 784), y nhãn nguyên 0..9.
+    """
     x, y = fetch_openml("mnist_784", version=1, as_frame=False,
                         parser="liac-arff", data_home=data_dir, return_X_y=True)
     return x.astype(np.float32) / 255.0, _to_int_labels(y)
 
 
 def _load_fashion_mnist(data_dir):
-    # Tập dữ liệu mới: 70000 ảnh quần áo 28x28, 10 loại. Cùng kích thước với MNIST
-    # nhưng khó phân cụm hơn (áo sơ mi và áo thun trông rất giống nhau).
+    """Tải Fashion-MNIST từ OpenML (phiên bản 1), tập dữ liệu mới không có trong bài báo.
+
+    70000 ảnh quần áo 28x28 thuộc 10 loại, chia 255 để về [0, 1]. Cùng kích thước với MNIST
+    nhưng khó phân cụm hơn vì nhiều loại trông giống nhau (áo sơ mi, áo thun, áo khoác).
+
+    data_dir: thư mục cache của scikit-learn.
+    Trả về (x, y): x float32 kích thước (70000, 784), y nhãn nguyên 0..9.
+    """
     x, y = fetch_openml("Fashion-MNIST", version=1, as_frame=False,
                         parser="liac-arff", data_home=data_dir, return_X_y=True)
     return x.astype(np.float32) / 255.0, _to_int_labels(y)
 
 
 def _load_usps(data_dir):
-    # 9298 ảnh chữ số 16x16 -> 256 chiều. Giá trị gốc trong [-1, 1],
-    # ta đưa về [0, 1] cho đồng nhất với MNIST.
+    """Tải USPS từ OpenML (phiên bản 1).
+
+    9298 ảnh chữ số 16x16 (256 chiều). Giá trị gốc nằm trong [-1, 1], được đưa về [0, 1]
+    bằng chuẩn hóa min-max trên toàn tập cho đồng nhất với MNIST.
+
+    data_dir: thư mục cache của scikit-learn.
+    Trả về (x, y): x float32 kích thước (9298, 256), y nhãn nguyên 0..9.
+    """
     x, y = fetch_openml("USPS", version=1, as_frame=False,
                         parser="liac-arff", data_home=data_dir, return_X_y=True)
     x = x.astype(np.float32)
@@ -82,7 +100,12 @@ def _load_reuters10k(data_dir, seed=1234):
 
 
 def _load_digits():
-    # 1797 ảnh 8x8, có sẵn trong scikit-learn, không cần mạng. Dùng để chạy thử.
+    """Tải tập digits có sẵn trong scikit-learn, dùng để chạy thử mà không cần mạng.
+
+    1797 ảnh 8x8 (64 chiều), giá trị gốc 0..16 được chia 16 để về [0, 1].
+
+    Trả về (x, y): x float32 kích thước (1797, 64), y nhãn nguyên 0..9.
+    """
     x, y = load_digits(return_X_y=True)
     return x.astype(np.float32) / 16.0, y.astype(int)
 

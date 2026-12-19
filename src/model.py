@@ -31,6 +31,12 @@ class AutoEncoder(nn.Module):
     """
 
     def __init__(self, input_dim, hidden_dims=(500, 500, 2000, 10)):
+        """Tạo encoder và decoder đối xứng.
+
+        input_dim: số chiều d của dữ liệu đầu vào.
+        hidden_dims: số nơ-ron của các lớp encoder; phần tử cuối là số chiều embedding z.
+                     Decoder dùng cùng các kích thước theo thứ tự ngược lại.
+        """
         super().__init__()
         enc_dim = [input_dim] + list(hidden_dims)
         dec_dim = enc_dim[::-1]
@@ -107,6 +113,12 @@ class ClusteringLayer(nn.Module):
     """
 
     def __init__(self, n_clusters, embed_dim, alpha=1.0):
+        """Khởi tạo các tâm cụm bằng 0; sau đó gán lại bằng tâm của k-means trước khi huấn luyện.
+
+        n_clusters: số cụm K.
+        embed_dim: số chiều của embedding z.
+        alpha: bậc tự do của phân phối Student's t, bài báo dùng 1.
+        """
         super().__init__()
         self.alpha = alpha
         self.centers = nn.Parameter(torch.zeros(n_clusters, embed_dim))
@@ -130,6 +142,12 @@ class IDEC(nn.Module):
     """Autoencoder (đã pretrain) nối với lớp phân cụm; forward trả về (x_bar, q)."""
 
     def __init__(self, autoencoder, n_clusters, embed_dim=10):
+        """Ghép autoencoder đã pretrain với một lớp phân cụm mới.
+
+        autoencoder: AutoEncoder đã nạp trọng số pretrain; decoder được giữ lại để tính L_r.
+        n_clusters: số cụm K.
+        embed_dim: số chiều embedding, phải khớp với lớp cuối của encoder.
+        """
         super().__init__()
         self.ae = autoencoder
         self.cluster_layer = ClusteringLayer(n_clusters, embed_dim)
@@ -305,6 +323,7 @@ def compare_methods(x, y, cfg, ae_state, seed=0, device="cpu", maxiter=None, on_
     results["AE+k-means"] = evaluate(y, y_pred)
 
     def _cb(name):
+        """Gắn tên phương pháp vào on_update; trả về None nếu không log."""
         return None if on_update is None else (lambda scores: on_update(name, scores))
 
     models = {}
